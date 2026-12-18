@@ -365,15 +365,15 @@
                                         <button type="button" id="chat-file-upload-btn" aria-expanded="false" class="px-3 py-2.5 rounded-xl bg-white hover:bg-orange-50 hover:text-orange-600 hover:border-orange-300 text-slate-700 border border-slate-200 text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors">
                                             <span>📎 Dosya Yükle</span>
                                         </button>
-                                        <div id="chat-upload-tabs-popover" class="hidden origin-zoom-panel absolute bottom-12 left-0 w-48 rounded-2xl bg-white border border-slate-200 shadow-xl p-1.5 space-y-1 z-30">
+                                        <div id="chat-upload-tabs-popover" class="hidden origin-zoom-panel absolute bottom-12 left-0 w-52 rounded-2xl bg-white border border-slate-200 shadow-xl p-1.5 space-y-1 z-30">
                                             <label class="w-full flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-orange-50 hover:text-orange-600 text-xs font-bold text-slate-700 cursor-pointer transition-colors">
                                                 <i data-lucide="image" class="w-4 h-4 text-orange-500"></i>
-                                                <span>Fotoğraf (Max 2MB)</span>
+                                                <span>Fotoğraf (Max 25MB)</span>
                                                 <input type="file" id="chat-photo-input" accept="image/png,image/jpeg,image/webp" class="hidden">
                                             </label>
                                             <label class="w-full flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-orange-50 hover:text-orange-600 text-xs font-bold text-slate-700 cursor-pointer transition-colors">
                                                 <i data-lucide="file-text" class="w-4 h-4 text-orange-600"></i>
-                                                <span>PDF (Max 15MB)</span>
+                                                <span>PDF (Max 30MB)</span>
                                                 <input type="file" id="chat-pdf-input" accept="application/pdf" class="hidden">
                                             </label>
                                         </div>
@@ -442,13 +442,60 @@
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 class="text-xl font-black text-slate-900">Akıllı Tahta Menüsü</h2>
-                            <p class="text-xs text-slate-500 mt-1">Sınıf içi ekran kullanımı için hızlı eğitim erişim alanı.</p>
+                            <p class="text-xs text-slate-500 mt-1">Sınıf içi ekran kullanımı için hızlı eğitim erişim alanı ve akıllı tahta araç gereçleri.</p>
                         </div>
                         <button type="button" id="smartboard-fullscreen-btn" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-orange-600 text-white text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors">
                             <i data-lucide="maximize-2" class="w-4 h-4 text-orange-400"></i>
                             <span>Tam Ekran</span>
                         </button>
                     </div>
+
+                    <div id="smartboard-restricted-box" class="hidden rounded-2xl bg-rose-50 border border-rose-200 p-4 text-xs font-bold text-rose-700">
+                        Beyaz/kara tahta, kalem, silgi ve PDF yükleme araçları yalnızca Akıllı Tahta hesabına özeldir.
+                    </div>
+
+                    <div id="smartboard-tools-studio" class="hidden space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <button type="button" id="sb-board-white-btn" class="px-3 py-2 rounded-xl bg-white text-slate-900 border border-slate-300 text-xs font-extrabold">Beyaz Tahta</button>
+                                <button type="button" id="sb-board-black-btn" class="px-3 py-2 rounded-xl bg-slate-900 text-white border border-slate-800 text-xs font-extrabold">Kara Tahta</button>
+                                <button type="button" id="sb-tool-smartpen-btn" class="px-3 py-2 rounded-xl bg-orange-600 text-white text-xs font-extrabold">Akıllı Tahta Kalem</button>
+                                <button type="button" id="sb-tool-pen-btn" class="px-3 py-2 rounded-xl bg-white hover:bg-orange-50 text-slate-700 border border-slate-200 text-xs font-extrabold">Kalem</button>
+                                <button type="button" id="sb-tool-eraser-btn" class="px-3 py-2 rounded-xl bg-white hover:bg-orange-50 text-slate-700 border border-slate-200 text-xs font-extrabold">Silgi</button>
+                                <button type="button" id="sb-clear-board-btn" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold">Temizle</button>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <label class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                                    <span>Renk</span>
+                                    <input type="color" id="sb-color-picker" value="#2563eb" class="w-8 h-8 rounded-lg border border-slate-200 cursor-pointer bg-transparent">
+                                </label>
+                                <label class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                                    <span>Kalınlık</span>
+                                    <input type="range" id="sb-size-range" min="2" max="36" value="5" class="w-20 accent-orange-600">
+                                </label>
+                                <label class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-orange-600 text-white text-xs font-extrabold cursor-pointer transition-colors">
+                                    <span>PDF Yükle (Max 30MB)</span>
+                                    <input type="file" id="sb-pdf-upload-input" accept="application/pdf" class="hidden">
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                            <div id="smartboard-canvas-frame" class="lg:col-span-8 rounded-2xl border-2 border-slate-200 overflow-hidden bg-white min-h-[360px]">
+                                <canvas id="smartboard-canvas" width="960" height="420" class="w-full h-[360px] touch-none block cursor-crosshair"></canvas>
+                            </div>
+                            <div class="lg:col-span-4 rounded-2xl bg-slate-50 border border-slate-200 p-4 flex flex-col justify-between gap-3 min-h-[360px]">
+                                <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                                    <span id="sb-pdf-title" class="text-xs font-black text-slate-800 truncate">Yüklü PDF Yok</span>
+                                    <button type="button" id="sb-clear-pdf-btn" class="hidden px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-extrabold">Kaldır</button>
+                                </div>
+                                <div id="sb-pdf-viewer-container" class="flex-1 rounded-xl bg-white border border-slate-200 overflow-hidden flex items-center justify-center p-3 text-center">
+                                    <p class="text-xs text-slate-500">Yüklenen PDF burada görüntülenir.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <button type="button" id="sb-open-mebi-btn" class="rounded-2xl bg-slate-50 border border-slate-200 p-6 text-left hover:border-orange-400 space-y-2">
                             <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-orange-500/10 text-orange-700">EĞİTİM KAYNAKLARI</span>
@@ -565,7 +612,7 @@
                                 <p id="profile-heading-username" class="text-xs font-semibold text-slate-500">@kullanici</p>
                                 <div id="profile-roles-badges" class="flex flex-wrap gap-1.5 pt-1"></div>
                                 <label class="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 hover:bg-orange-50 hover:text-orange-600 text-[11px] font-bold text-slate-700 cursor-pointer transition-colors">
-                                    <span>Fotoğraf Yükle (Max 2MB)</span>
+                                    <span>Fotoğraf Yükle (Max 25MB)</span>
                                     <input type="file" id="profile-avatar-input" accept="image/png,image/jpeg,image/webp" class="hidden">
                                 </label>
                             </div>
@@ -649,14 +696,27 @@
         </div>
     </div>
 
+    <!-- Sohbet Fotoğraf & PDF Görüntüleyici Modalı -->
+    <div id="media-lightbox-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div id="media-lightbox-card" class="origin-zoom-panel w-full max-w-4xl rounded-2xl bg-white border border-slate-200 p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 id="media-lightbox-title" class="text-sm font-black text-slate-900 truncate">Dosya Görüntüleyici</h3>
+                <button type="button" id="close-media-lightbox-btn" class="p-1.5 rounded-xl hover:bg-orange-50 hover:text-orange-600 text-slate-500 transition-colors">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div id="media-lightbox-body" class="max-h-[75vh] overflow-auto flex items-center justify-center rounded-xl bg-slate-50 p-3"></div>
+        </div>
+    </div>
+
     <!-- Bildirim Kutusu -->
     <div id="toast-box" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-2xl bg-slate-900 text-white border border-orange-500/40 shadow-lg text-xs font-bold">
         <span id="toast-message">İşlem tamamlandı.</span>
     </div>
 
     <script>
-        const MAX_IMAGE_BYTES = 2 * 1024 * 1024; // 2 MB
-        const MAX_PDF_BYTES = 15 * 1024 * 1024;  // 15 MB
+        const MAX_IMAGE_BYTES = 25 * 1024 * 1024; // 25 MB
+        const MAX_PDF_BYTES = 30 * 1024 * 1024;  // 30 MB
 
         const TAB_ORDER = ["home", "games", "chat", "mebi-ogm", "smartboard", "teacher", "profile", "admin"];
         let activeTabKey = "home";
@@ -687,7 +747,7 @@
                 title: "Gizlilik Politikası",
                 paragraphs: [
                     "Portal yalnızca tema tercihi (Aydınlık/Karanlık) ve oturum bütünlüğü için gerekli temel istemci durumunu kullanır.",
-                    "Sohbet ve profil dosya yüklemelerinde fotoğraf/görsel dosyaları en fazla 2 MB (PNG/JPEG/WebP), PDF dosyaları ise en fazla 15 MB ile sınırlandırılmıştır."
+                    "Sohbet ve profil dosya yüklemelerinde fotoğraf/görsel dosyaları en fazla 25 MB (PNG/JPEG/WebP), PDF dosyaları ise en fazla 30 MB ile sınırlandırılmıştır."
                 ]
             },
             rules: {
@@ -699,7 +759,6 @@
             }
         };
 
-        // Gerçek sunucu/WebSocket verileri için bellek içi durum (sahte/mock veri veya sabit parola yok)
         let currentUser = null;
         let portalData = { announcements: [], workshops: [] };
         let adminOverview = { users: [], classes: [], roles: [], auditLogs: [] };
@@ -708,6 +767,14 @@
         let pendingChatPhotoDataUrl = null;
         let pendingChatPhotoName = null;
         let pendingChatPdfFile = null;
+        let pendingChatPdfDataUrl = null;
+        let pendingProfileAvatarDataUrl = undefined;
+        let sbBoardMode = "whiteboard";
+        let sbTool = "smart-pen";
+        let sbColor = "#2563eb";
+        let sbBrushSize = 5;
+        let sbDrawing = false;
+        let sbLastPt = null;
         let selectedCreateUserRoles = new Set(["Ziyaretçi", "Öğrenci"]);
         let wsSocket = null;
         let wsReconnectTimer = null;
@@ -759,6 +826,8 @@
             pendingChatPhotoDataUrl = null;
             pendingChatPhotoName = null;
             pendingChatPdfFile = null;
+            pendingChatPdfDataUrl = null;
+            pendingProfileAvatarDataUrl = undefined;
             if (wsReconnectTimer) {
                 clearTimeout(wsReconnectTimer);
                 wsReconnectTimer = null;
@@ -893,6 +962,55 @@
             if (typeof lucide !== "undefined") lucide.createIcons();
         }
 
+        function openMediaLightbox(titleText, mediaType, srcUrl, fileName = "", ev = null) {
+            const modal = document.getElementById("media-lightbox-modal");
+            const card = document.getElementById("media-lightbox-card");
+            const titleEl = document.getElementById("media-lightbox-title");
+            const bodyEl = document.getElementById("media-lightbox-body");
+            if (!modal || !card || !titleEl || !bodyEl || !srcUrl) return;
+
+            titleEl.textContent = titleText || fileName || "Dosya Görüntüleyici";
+            bodyEl.textContent = "";
+
+            if (mediaType === "image") {
+                const img = document.createElement("img");
+                img.src = srcUrl;
+                img.alt = fileName || "Sohbet Fotoğrafı";
+                img.className = "max-h-[70vh] w-auto rounded-xl object-contain";
+                bodyEl.appendChild(img);
+            } else if (mediaType === "pdf") {
+                const wrap = el("div", "w-full space-y-3");
+                const frame = document.createElement("iframe");
+                frame.src = srcUrl;
+                frame.title = fileName || "PDF";
+                frame.className = "w-full h-[62vh] rounded-xl border border-slate-200 bg-white";
+                wrap.appendChild(frame);
+
+                const link = document.createElement("a");
+                link.href = srcUrl;
+                link.download = fileName || "belge.pdf";
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                link.className = "inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-orange-600 text-white text-xs font-extrabold";
+                link.textContent = "PDF'i Yeni Sekmede / İndirerek Aç";
+                wrap.appendChild(link);
+                bodyEl.appendChild(wrap);
+            }
+
+            modal.dataset.closing = "false";
+            card.dataset.closing = "false";
+            card.classList.remove("hidden", "is-closing");
+            modal.classList.remove("hidden");
+            setZoomOriginFromEvent(card, ev);
+            if (typeof lucide !== "undefined") lucide.createIcons();
+        }
+
+        function isSmartboardAccount(user) {
+            if (!user) return false;
+            const roles = Array.isArray(user.roles) ? user.roles : [];
+            return Boolean(user.isSmartboard || roles.includes("Akıllı Tahta"));
+        }
+
         function isSmartboardOnlyUser(user) {
             if (!user) return false;
             const roles = Array.isArray(user.roles) ? user.roles : [];
@@ -1008,6 +1126,7 @@
                 [adminNav, teacherNav, profileNav, smartboardNav].forEach(n => {
                     if (n) { n.classList.add("hidden"); n.classList.remove("flex"); }
                 });
+                syncSmartboardToolsUI();
                 return;
             }
 
@@ -1024,6 +1143,8 @@
                 smartboardNav.classList.toggle("hidden", !(hasSmartboard || isHigh));
                 smartboardNav.classList.toggle("flex", hasSmartboard || isHigh);
             }
+
+            syncSmartboardToolsUI();
 
             if (sbOnly) {
                 if (homeNavBtn) homeNavBtn.classList.add("hidden");
@@ -1192,18 +1313,42 @@
             card.appendChild(head);
             const textBody = m.body || m.content || "";
             if (textBody) card.appendChild(el("p", "text-xs text-slate-700 break-words", textBody));
-            if (m.photo_data_url || m.photoUrl) {
-                const rawImage = String(m.photo_data_url || m.photoUrl);
-                if (/^data:image\/(png|jpeg|webp);base64,/i.test(rawImage)) {
-                    const img = document.createElement("img");
-                    img.src = rawImage;
-                    img.alt = "Sohbet Fotoğrafı";
-                    img.className = "max-h-56 w-auto rounded-xl border border-slate-200 object-contain";
-                    card.appendChild(img);
-                }
+
+            const rawStored = m.photo_data_url || m.photoUrl || m.photo_url || "";
+            const isPdfData = typeof rawStored === "string" && /^data:application\/pdf/i.test(rawStored);
+            const rawImage = m.photo_data_url || m.photoUrl || (!isPdfData ? m.photo_url : "");
+            if (rawImage && (/^data:image\/(png|jpeg|webp|gif);base64,/i.test(String(rawImage)) || /^https?:\/\//i.test(String(rawImage)))) {
+                const img = document.createElement("img");
+                img.src = String(rawImage);
+                img.alt = "Sohbet Fotoğrafı";
+                img.className = "max-h-56 w-auto rounded-xl border border-slate-200 object-contain cursor-pointer hover:opacity-90";
+                img.addEventListener("click", e => openMediaLightbox("Sohbet Fotoğrafı", "image", String(rawImage), "fotograf", e));
+                card.appendChild(img);
             }
-            if (m.pdf_name || m.pdfName) {
-                card.appendChild(el("div", "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-orange-50 border border-orange-200 text-[11px] font-bold text-orange-700", `PDF: ${m.pdf_name || m.pdfName}`));
+
+            const pdfName = m.pdf_name || m.pdfName || "";
+            const rawPdf = m.pdf_data_url || m.pdfUrl || m.pdf_url || (isPdfData ? rawStored : "");
+            if (pdfName || rawPdf) {
+                const displayPdfName = pdfName || "Belge.pdf";
+                const row = el("div", "flex flex-wrap items-center gap-2");
+                if (rawPdf && (/^data:application\/pdf/i.test(String(rawPdf)) || /^https?:\/\//i.test(String(rawPdf)))) {
+                    const openBtn = el("button", "px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-extrabold", `PDF Aç: ${displayPdfName}`);
+                    openBtn.type = "button";
+                    openBtn.addEventListener("click", e => openMediaLightbox(displayPdfName, "pdf", String(rawPdf), displayPdfName, e));
+                    row.appendChild(openBtn);
+
+                    const dl = document.createElement("a");
+                    dl.href = String(rawPdf);
+                    dl.download = displayPdfName;
+                    dl.target = "_blank";
+                    dl.rel = "noopener noreferrer";
+                    dl.className = "px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-extrabold";
+                    dl.textContent = "İndir";
+                    row.appendChild(dl);
+                } else {
+                    row.appendChild(el("div", "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-orange-50 border border-orange-200 text-[11px] font-bold text-orange-700", `PDF: ${displayPdfName}`));
+                }
+                card.appendChild(row);
             }
             box.appendChild(card);
             box.scrollTop = box.scrollHeight;
@@ -1222,7 +1367,7 @@
                     }
                 });
                 wsSocket.addEventListener("message", ev => {
-                    if (!currentUser || typeof ev.data !== "string" || ev.data.length > 250000) return;
+                    if (!currentUser || typeof ev.data !== "string" || ev.data.length > 40000000) return;
                     try {
                         const payload = JSON.parse(ev.data);
                         if (payload.type === "message" && payload.message && String(payload.message.channel_id) === String(activeChannelId)) {
@@ -1250,15 +1395,202 @@
             const rClasses = document.getElementById("profile-readonly-classes");
             const eBio = document.getElementById("profile-edit-bio");
             const badges = document.getElementById("profile-roles-badges");
+            const avatarImg = document.getElementById("profile-avatar-img");
             if (hName) hName.textContent = dName;
             if (hUser) hUser.textContent = `@${currentUser.username}`;
             if (eName) eName.value = dName;
             if (rClasses) rClasses.value = (currentUser.classes || []).join(", ") || "Atanmamış";
             if (eBio) eBio.value = currentUser.bio || "";
+            if (avatarImg) {
+                const chosenAvatar = pendingProfileAvatarDataUrl !== undefined
+                    ? pendingProfileAvatarDataUrl
+                    : (currentUser.avatar_url || currentUser.avatarUrl);
+                avatarImg.src = chosenAvatar || "https://placehold.co/120x120/0f172a/fb923c?text=U";
+            }
             if (badges) {
                 badges.textContent = "";
                 (currentUser.roles || ["Ziyaretçi"]).forEach(r => badges.appendChild(el("span", "px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-orange-500/10 text-orange-700 border border-orange-500/20", r)));
             }
+        }
+
+        function applySmartboardBoardMode(mode) {
+            sbBoardMode = mode === "chalkboard" ? "chalkboard" : "whiteboard";
+            const frame = document.getElementById("smartboard-canvas-frame");
+            const canvas = document.getElementById("smartboard-canvas");
+            const picker = document.getElementById("sb-color-picker");
+            if (frame) {
+                frame.classList.toggle("bg-white", sbBoardMode === "whiteboard");
+                frame.classList.toggle("bg-[#14261c]", sbBoardMode === "chalkboard");
+            }
+            if (canvas) {
+                canvas.style.backgroundColor = sbBoardMode === "chalkboard" ? "#14261c" : "#ffffff";
+            }
+            if (sbTool !== "eraser") {
+                sbColor = sbBoardMode === "chalkboard" ? "#f8fafc" : "#2563eb";
+                if (picker) picker.value = sbColor;
+            }
+        }
+
+        function syncSmartboardToolButtons() {
+            const map = [
+                ["sb-tool-smartpen-btn", sbTool === "smart-pen"],
+                ["sb-tool-pen-btn", sbTool === "pen"],
+                ["sb-tool-eraser-btn", sbTool === "eraser"]
+            ];
+            map.forEach(([id, active]) => {
+                const btn = document.getElementById(id);
+                if (!btn) return;
+                btn.classList.toggle("bg-orange-600", active);
+                btn.classList.toggle("text-white", active);
+                btn.classList.toggle("bg-white", !active);
+                btn.classList.toggle("text-slate-700", !active);
+            });
+        }
+
+        function syncSmartboardToolsUI() {
+            const allowed = isSmartboardAccount(currentUser);
+            const restrictedBox = document.getElementById("smartboard-restricted-box");
+            const studioBox = document.getElementById("smartboard-tools-studio");
+            if (restrictedBox) restrictedBox.classList.toggle("hidden", allowed);
+            if (studioBox) studioBox.classList.toggle("hidden", !allowed);
+            if (allowed) {
+                applySmartboardBoardMode(sbBoardMode);
+                syncSmartboardToolButtons();
+            }
+        }
+
+        function initSmartboardTools() {
+            const canvas = document.getElementById("smartboard-canvas");
+            if (!canvas) return;
+            const ctx = canvas.getContext("2d");
+            if (!ctx) return;
+
+            const pos = e => {
+                const rect = canvas.getBoundingClientRect();
+                return {
+                    x: ((e.clientX - rect.left) * canvas.width) / Math.max(1, rect.width),
+                    y: ((e.clientY - rect.top) * canvas.height) / Math.max(1, rect.height)
+                };
+            };
+
+            const drawLine = (a, b) => {
+                ctx.save();
+                ctx.lineCap = "round";
+                ctx.lineJoin = "round";
+                if (sbTool === "eraser") {
+                    ctx.globalCompositeOperation = "destination-out";
+                    ctx.lineWidth = Math.max(16, sbBrushSize * 3);
+                } else {
+                    ctx.globalCompositeOperation = "source-over";
+                    ctx.strokeStyle = sbColor;
+                    ctx.lineWidth = sbTool === "smart-pen" ? sbBrushSize + 2 : sbBrushSize;
+                }
+                ctx.beginPath();
+                ctx.moveTo(a.x, a.y);
+                ctx.lineTo(b.x, b.y);
+                ctx.stroke();
+                ctx.restore();
+            };
+
+            canvas.addEventListener("pointerdown", e => {
+                if (!isSmartboardAccount(currentUser)) return;
+                sbDrawing = true;
+                sbLastPt = pos(e);
+            });
+
+            canvas.addEventListener("pointermove", e => {
+                if (!sbDrawing || !sbLastPt || !isSmartboardAccount(currentUser)) return;
+                const next = pos(e);
+                drawLine(sbLastPt, next);
+                sbLastPt = next;
+            });
+
+            const stopDraw = () => {
+                sbDrawing = false;
+                sbLastPt = null;
+            };
+            canvas.addEventListener("pointerup", stopDraw);
+            canvas.addEventListener("pointerleave", stopDraw);
+            canvas.addEventListener("pointercancel", stopDraw);
+
+            document.getElementById("sb-board-white-btn")?.addEventListener("click", () => {
+                if (isSmartboardAccount(currentUser)) applySmartboardBoardMode("whiteboard");
+            });
+            document.getElementById("sb-board-black-btn")?.addEventListener("click", () => {
+                if (isSmartboardAccount(currentUser)) applySmartboardBoardMode("chalkboard");
+            });
+            document.getElementById("sb-tool-smartpen-btn")?.addEventListener("click", () => {
+                if (!isSmartboardAccount(currentUser)) return;
+                sbTool = "smart-pen";
+                syncSmartboardToolButtons();
+            });
+            document.getElementById("sb-tool-pen-btn")?.addEventListener("click", () => {
+                if (!isSmartboardAccount(currentUser)) return;
+                sbTool = "pen";
+                syncSmartboardToolButtons();
+            });
+            document.getElementById("sb-tool-eraser-btn")?.addEventListener("click", () => {
+                if (!isSmartboardAccount(currentUser)) return;
+                sbTool = "eraser";
+                syncSmartboardToolButtons();
+            });
+            document.getElementById("sb-color-picker")?.addEventListener("input", e => {
+                sbColor = e.target.value;
+                if (sbTool === "eraser") {
+                    sbTool = "pen";
+                    syncSmartboardToolButtons();
+                }
+            });
+            document.getElementById("sb-size-range")?.addEventListener("input", e => {
+                sbBrushSize = Number(e.target.value) || 5;
+            });
+            document.getElementById("sb-clear-board-btn")?.addEventListener("click", () => {
+                if (isSmartboardAccount(currentUser)) ctx.clearRect(0, 0, canvas.width, canvas.height);
+            });
+
+            document.getElementById("sb-pdf-upload-input")?.addEventListener("change", ev => {
+                if (!isSmartboardAccount(currentUser)) {
+                    ev.target.value = "";
+                    return showToast("Bu özellik yalnızca Akıllı Tahta hesabına özeldir.");
+                }
+                const file = ev.target.files?.[0];
+                ev.target.value = "";
+                if (!file) return;
+                if (file.type !== "application/pdf" || file.size > MAX_PDF_BYTES) {
+                    return showToast("Akıllı tahta PDF dosyası en fazla 30 MB olmalıdır.");
+                }
+                const reader = new FileReader();
+                reader.onload = () => {
+                    if (typeof reader.result !== "string") return;
+                    const titleEl = document.getElementById("sb-pdf-title");
+                    const clearBtn = document.getElementById("sb-clear-pdf-btn");
+                    const viewer = document.getElementById("sb-pdf-viewer-container");
+                    if (titleEl) titleEl.textContent = file.name;
+                    if (clearBtn) clearBtn.classList.remove("hidden");
+                    if (viewer) {
+                        viewer.textContent = "";
+                        const iframe = document.createElement("iframe");
+                        iframe.src = reader.result;
+                        iframe.title = file.name;
+                        iframe.className = "w-full h-full min-h-[280px] rounded-lg border border-slate-200";
+                        viewer.appendChild(iframe);
+                    }
+                    showToast("Akıllı tahta PDF yüklendi.");
+                };
+                reader.readAsDataURL(file);
+            });
+
+            document.getElementById("sb-clear-pdf-btn")?.addEventListener("click", () => {
+                const titleEl = document.getElementById("sb-pdf-title");
+                const clearBtn = document.getElementById("sb-clear-pdf-btn");
+                const viewer = document.getElementById("sb-pdf-viewer-container");
+                if (titleEl) titleEl.textContent = "Yüklü PDF Yok";
+                if (clearBtn) clearBtn.classList.add("hidden");
+                if (viewer) {
+                    viewer.textContent = "";
+                    viewer.appendChild(el("p", "text-xs text-slate-500", "Yüklenen PDF burada görüntülenir."));
+                }
+            });
         }
 
         function renderCreateUserRolePicker() {
@@ -1438,6 +1770,15 @@
                 }
             });
 
+            document.getElementById("close-media-lightbox-btn")?.addEventListener("click", () => {
+                animateCloseElement(document.getElementById("media-lightbox-card"), null, document.getElementById("media-lightbox-modal"));
+            });
+            document.getElementById("media-lightbox-modal")?.addEventListener("click", e => {
+                if (e.target.id === "media-lightbox-modal") {
+                    animateCloseElement(document.getElementById("media-lightbox-card"), null, document.getElementById("media-lightbox-modal"));
+                }
+            });
+
             document.getElementById("chat-file-upload-btn")?.addEventListener("click", e => {
                 e.stopPropagation();
                 if (!currentUser) return showToast("Dosya yüklemek için giriş yapın.");
@@ -1500,7 +1841,7 @@
                 toggleChatUploadPopover(false);
                 if (!file) return;
                 if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > MAX_IMAGE_BYTES) {
-                    return showToast("Fotoğraf PNG/JPEG/WebP olmalı ve en fazla 2 MB olmalıdır.");
+                    return showToast("Fotoğraf PNG/JPEG/WebP olmalı ve en fazla 25 MB olmalıdır.");
                 }
                 const reader = new FileReader();
                 reader.onload = () => {
@@ -1523,13 +1864,19 @@
                 toggleChatUploadPopover(false);
                 if (!file) return;
                 if (file.type !== "application/pdf" || file.size > MAX_PDF_BYTES) {
-                    return showToast("Dosya PDF olmalı ve en fazla 15 MB olmalıdır.");
+                    return showToast("Dosya PDF olmalı ve en fazla 30 MB olmalıdır.");
                 }
                 pendingChatPdfFile = file;
+                pendingChatPdfDataUrl = null;
                 const dName = document.getElementById("chat-pdf-preview-name");
                 const dBar = document.getElementById("chat-pdf-preview-bar");
                 if (dName) dName.textContent = file.name;
                 if (dBar) { dBar.classList.remove("hidden"); dBar.classList.add("flex"); }
+                const reader = new FileReader();
+                reader.onload = () => {
+                    if (typeof reader.result === "string") pendingChatPdfDataUrl = reader.result;
+                };
+                reader.readAsDataURL(file);
             });
 
             document.getElementById("chat-clear-photo-btn")?.addEventListener("click", () => {
@@ -1541,6 +1888,7 @@
 
             document.getElementById("chat-clear-pdf-btn")?.addEventListener("click", () => {
                 pendingChatPdfFile = null;
+                pendingChatPdfDataUrl = null;
                 const dBar = document.getElementById("chat-pdf-preview-bar");
                 if (dBar) { dBar.classList.add("hidden"); dBar.classList.remove("flex"); }
             });
@@ -1553,6 +1901,16 @@
                 const body = inp?.value.trim() || "";
                 if (!body && !pendingChatPhotoDataUrl && !pendingChatPdfFile) return;
 
+                let pdfDataUrlToSend = pendingChatPdfDataUrl;
+                if (pendingChatPdfFile && !pdfDataUrlToSend) {
+                    pdfDataUrlToSend = await new Promise(resolve => {
+                        const r = new FileReader();
+                        r.onload = () => resolve(typeof r.result === "string" ? r.result : null);
+                        r.onerror = () => resolve(null);
+                        r.readAsDataURL(pendingChatPdfFile);
+                    });
+                }
+
                 try {
                     const res = await apiFetch("/api/chat/messages", {
                         method: "POST",
@@ -1561,6 +1919,7 @@
                             channelId: activeChannelId,
                             body,
                             photoDataUrl: pendingChatPhotoDataUrl,
+                            pdfDataUrl: pdfDataUrlToSend,
                             pdfName: pendingChatPdfFile ? pendingChatPdfFile.name : null
                         })
                     });
@@ -1571,6 +1930,7 @@
                     pendingChatPhotoDataUrl = null;
                     pendingChatPhotoName = null;
                     pendingChatPdfFile = null;
+                    pendingChatPdfDataUrl = null;
                     document.getElementById("chat-photo-preview-bar")?.classList.add("hidden");
                     document.getElementById("chat-pdf-preview-bar")?.classList.add("hidden");
                 } catch (_err) {
@@ -1632,18 +1992,41 @@
                 }
             });
 
+            document.getElementById("profile-avatar-input")?.addEventListener("change", ev => {
+                const file = ev.target.files?.[0];
+                ev.target.value = "";
+                if (!file) return;
+                if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > MAX_IMAGE_BYTES) {
+                    return showToast("Profil fotoğrafı en fazla 25 MB (PNG, JPEG, WebP) olmalıdır.");
+                }
+                const reader = new FileReader();
+                reader.onload = () => {
+                    if (typeof reader.result !== "string") return;
+                    pendingProfileAvatarDataUrl = reader.result;
+                    const avatarImg = document.getElementById("profile-avatar-img");
+                    if (avatarImg) avatarImg.src = pendingProfileAvatarDataUrl;
+                    showToast("Profil fotoğrafı seçildi. Kaydetmek için Profili Kaydet'e basın.");
+                };
+                reader.readAsDataURL(file);
+            });
+
             document.getElementById("profile-save-form")?.addEventListener("submit", async e => {
                 e.preventDefault();
                 if (!currentUser) return;
                 const displayName = document.getElementById("profile-edit-displayname")?.value.trim() || "";
                 const bio = document.getElementById("profile-edit-bio")?.value.trim() || "";
+                const payload = { displayName, bio };
+                if (pendingProfileAvatarDataUrl !== undefined) {
+                    payload.avatarDataUrl = pendingProfileAvatarDataUrl;
+                }
                 try {
                     const res = await apiFetch("/api/profile", {
                         method: "PUT",
                         headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ displayName, bio })
+                        body: JSON.stringify(payload)
                     });
                     if (res.ok) {
+                        pendingProfileAvatarDataUrl = undefined;
                         await refreshSessionAndData();
                         showToast("Profil kaydedildi.");
                     } else {
@@ -1660,6 +2043,7 @@
             try { savedTheme = localStorage.getItem("satso_theme") || "light"; } catch (_e) {}
             applyTheme(savedTheme);
             renderCreateUserRolePicker();
+            initSmartboardTools();
 
             const updateClock = () => {
                 const dtEl = document.getElementById("home-live-datetime");
