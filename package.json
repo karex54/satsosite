@@ -1,0 +1,18 @@
+{
+  "name": "satso-mtal-portal",
+  "version": "1.0.0",
+  "description": "SATSO MTAL dijital okul portalı sunucusu",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "express": "^4.21.2",
+    "pg": "^8.13.1",
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
