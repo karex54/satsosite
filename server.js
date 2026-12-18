@@ -32,9 +32,9 @@ const SESSION_COOKIE_NAME = 'satso_session';
 const CSRF_COOKIE_NAME = 'satso_csrf';
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
-const MAX_VIDEO_BYTES = 25 * 1024 * 1024; // 25 MB
-const MAX_PDF_BYTES = 25 * 1024 * 1024; // 25 MB
+const MAX_IMAGE_BYTES = 25 * 1024 * 1024; // En az 25 MB resim
+const MAX_PDF_BYTES = 30 * 1024 * 1024;   // En az 30 MB PDF
+const MAX_VIDEO_BYTES = 30 * 1024 * 1024; // 30 MB video
 
 const FULL_ACCESS_ROLES = new Set(['Admin', 'Developer']);
 const HIGH_CONTROL_ROLES = new Set(['Admin', 'Developer', 'Manager']);
@@ -47,9 +47,10 @@ const BUILTIN_ADMIN_PASSWORD = process.env.BUILTIN_ADMIN_PASSWORD || 'Admin1234'
 const loginAttempts = new Map();
 const builtinSessions = new Map();
 const smartboardStates = new Map();
+const userAvatarCache = new Map();
 
 app.set('trust proxy', 1);
-app.use(express.json({ limit: '45mb' }));
+app.use(express.json({ limit: '95mb' }));
 app.use(cookieParser());
 app.use(express.static(__dirname));
 
@@ -130,8 +131,19 @@ function setSessionCookies(res, rawToken, csrfToken) {
 }
 
 function clearSessionCookies(res) {
-  res.clearCookie(SESSION_COOKIE_NAME, { path: '/' });
-  res.clearCookie(CSRF_COOKIE_NAME, { path: '/' });
+  const baseOpts = cookieOptions(true);
+  res.clearCookie(SESSION_COOKIE_NAME, {
+    path: '/',
+    httpOnly: true,
+    secure: baseOpts.secure,
+    sameSite: baseOpts.sameSite
+  });
+  res.clearCookie(CSRF_COOKIE_NAME, {
+    path: '/',
+    httpOnly: false,
+    secure: baseOpts.secure,
+    sameSite: baseOpts.sameSite
+  });
 }
 
 function estimateBase64Bytes(dataUrl) {
@@ -139,6 +151,48 @@ function estimateBase64Bytes(dataUrl) {
   const commaIdx = dataUrl.indexOf(',');
   const base64Part = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : dataUrl;
   return Math.floor((base64Part.length * 3) / 4);
+}
+
+function validateImagePayload(dataUrl, label = 'Resim') {
+  if (!dataUrl || typeof dataUrl !== 'string') return { ok: false, error: `${label} verisi boş.` };
+  const trimmed = dataUrl.trim();
+  const isDataUrl = /^data:image\/(png|jpeg|jpg|webp|gif|bmp);base64,/i.test(trimmed);
+  const isHttpUrl = /^https?:\/\/\S+/i.test(trimmed);
+  if (!isDataUrl && !isHttpUrl) {
+    return { ok: false, error: `Desteklenmeyen ${label.toLowerCase()} biçimi.` };
+  }
+  if (isDataUrl && estimateBase64Bytes(trimmed) > MAX_IMAGE_BYTES) {
+    return { ok: false, error: `${label} boyutu 25 MB sınırını aşıyor.` };
+  }
+  return { ok: true, value: trimmed };
+}
+
+function validatePdfPayload(dataUrl) {
+  if (!dataUrl || typeof dataUrl !== 'string') return { ok: false, error: 'PDF verisi boş.' };
+  const trimmed = dataUrl.trim();
+  const isDataUrl = /^data:application\/pdf(?:;[^,]+)?;base64,/i.test(trimmed);
+  const isHttpUrl = /^https?:\/\/\S+/i.test(trimmed);
+  if (!isDataUrl && !isHttpUrl) {
+    return { ok: false, error: 'Desteklenmeyen PDF biçimi.' };
+  }
+  if (isDataUrl && estimateBase64Bytes(trimmed) > MAX_PDF_BYTES) {
+    return { ok: false, error: 'PDF boyutu 30 MB sınırını aşıyor.' };
+  }
+  return { ok: true, value: trimmed };
+}
+
+function validateVideoPayload(dataUrl) {
+  if (!dataUrl || typeof dataUrl !== 'string') return { ok: false, error: 'Video verisi boş.' };
+  const trimmed = dataUrl.trim();
+  const isDataUrl = /^data:video\/(mp4|webm|ogg|quicktime);base64,/i.test(trimmed);
+  const isHttpUrl = /^https?:\/\/\S+/i.test(trimmed);
+  if (!isDataUrl && !isHttpUrl) {
+    return { ok: false, error: 'Desteklenmeyen video biçimi.' };
+  }
+  if (isDataUrl && estimateBase64Bytes(trimmed) > MAX_VIDEO_BYTES) {
+    return { ok: false, error: 'Video boyutu 30 MB sınırını aşıyor.' };
+  }
+  return { ok: true, value: trimmed };
 }
 
 function buildSmartboardMenuConfig(user) {
@@ -167,21 +221,42 @@ function buildSmartboardMenuConfig(user) {
     ],
     features: {
       pdfUpload: true,
-      maxPdfSizeMB: 25,
+      maxPdfSizeMB: 30,
       pen: true,
       eraser: true
     }
   };
 }
 
+async function ensureDefaultGroupChannels() {
+  try {
+    await pool.query(
+      `INSERT INTO chat_channels (slug, name, channel_type, class_id, required_role_name, description)
+       VALUES
+         ('stajyer-grup', 'Stajyer Grup', 'group', NULL, 'Stajyer Öğrenci', 'Stajyer Öğrenci rolüne sahip kullanıcılar için grup sohbet kanalı'),
+         ('yks-grup', 'YKS Grup', 'group', NULL, 'YKS Grup', 'YKS Grup rolüne sahip kullanıcılar için grup sohbet kanalı')
+       ON CONFLICT (slug) DO UPDATE
+       SET name = EXCLUDED.name,
+           channel_type = EXCLUDED.channel_type,
+           required_role_name = EXCLUDED.required_role_name,
+           description = EXCLUDED.description`
+    );
+  } catch (err) {
+    console.warn('Grup kanalları kontrolü atlandı:', err.message);
+  }
+}
+
 async function getUserWithAccess(userId) {
   if (userId === 'builtin-admin') {
+    const cachedAvatar = userAvatarCache.get('builtin-admin') || null;
     const baseUser = {
       id: 'builtin-admin',
       username: BUILTIN_ADMIN_USERNAME,
       displayName: 'Admin',
       full_name: 'Admin',
       bio: 'Yerleşik Yönetici Hesabı',
+      avatar_url: cachedAvatar,
+      avatarUrl: cachedAvatar,
       classes: [],
       roles: ['Admin'],
       permissions: [
@@ -241,10 +316,13 @@ async function getUserWithAccess(userId) {
   const isHighControl = roleNames.some((r) => HIGH_CONTROL_ROLES.has(r));
   const isTeacherPanel = roleNames.some((r) => STAFF_ROLES.has(r));
   const isSmartboard = roleNames.some((r) => SMARTBOARD_ROLES.has(r));
+  const cachedAvatar = userAvatarCache.get(String(user.id)) || null;
 
   const enriched = {
     ...user,
     displayName: user.full_name,
+    avatar_url: cachedAvatar,
+    avatarUrl: cachedAvatar,
     classes: user.class_name ? [user.class_name] : [],
     roles: roleNames,
     permissions,
@@ -465,6 +543,36 @@ app.get('/api/auth/me', (req, res) => {
   });
 });
 
+app.get('/api/users/directory', requireAuth, async (_req, res, next) => {
+  try {
+    const usersRes = await pool.query(
+      `SELECT u.id, u.username, u.full_name AS display_name, u.bio, u.class_id,
+              c.name AS class_name,
+              COALESCE(array_agg(r.name) FILTER (WHERE r.name IS NOT NULL), '{}') AS roles
+       FROM users u
+       LEFT JOIN classes c ON c.id = u.class_id
+       LEFT JOIN user_roles ur ON ur.user_id = u.id
+       LEFT JOIN roles r ON r.id = ur.role_id
+       WHERE u.is_active = TRUE
+       GROUP BY u.id, c.name
+       ORDER BY u.full_name ASC, u.username ASC`
+    );
+
+    const users = usersRes.rows.map((u) => {
+      const avatar = userAvatarCache.get(String(u.id)) || null;
+      return {
+        ...u,
+        avatar_url: avatar,
+        avatarUrl: avatar
+      };
+    });
+
+    res.json({ users });
+  } catch (err) {
+    next(err);
+  }
+});
+
 app.get('/api/portal/bootstrap', async (req, res, next) => {
   try {
     const [classesRes, announcementsRes] = await Promise.all([
@@ -486,11 +594,11 @@ app.get('/api/portal/bootstrap', async (req, res, next) => {
       workshops: [],
       mediaLimits: {
         imageMaxBytes: MAX_IMAGE_BYTES,
-        imageMaxMB: 10,
-        videoMaxBytes: MAX_VIDEO_BYTES,
-        videoMaxMB: 25,
+        imageMaxMB: 25,
         pdfMaxBytes: MAX_PDF_BYTES,
-        pdfMaxMB: 25
+        pdfMaxMB: 30,
+        videoMaxBytes: MAX_VIDEO_BYTES,
+        videoMaxMB: 30
       }
     });
   } catch (err) {
@@ -498,12 +606,11 @@ app.get('/api/portal/bootstrap', async (req, res, next) => {
   }
 });
 
-// Yalnızca Akıllı Tahta hesabına özel tahta durumu ve PDF yükleme endpoint'leri
 app.get('/api/smartboard/state', requireSmartboardAccount, (req, res) => {
   const key = String(req.user.id);
   const current = smartboardStates.get(key) || {
-    boardMode: 'whiteboard', // 'whiteboard' | 'chalkboard'
-    activeTool: 'smart-pen', // 'smart-pen' | 'pen' | 'eraser'
+    boardMode: 'whiteboard',
+    activeTool: 'smart-pen',
     color: '#2563eb',
     brushSize: 5,
     strokes: [],
@@ -572,21 +679,17 @@ app.post('/api/smartboard/pdf', requireSmartboardAccount, (req, res) => {
   }
 
   const pdfName = String(req.body.pdfName || 'ders-notu.pdf').trim().slice(0, 255) || 'ders-notu.pdf';
-  const pdfDataUrl = typeof req.body.pdfDataUrl === 'string' ? req.body.pdfDataUrl.trim() : '';
-
-  if (!pdfDataUrl || !/^data:application\/pdf(?:;[^,]+)?;base64,/i.test(pdfDataUrl)) {
-    return res.status(400).json({ error: 'Geçerli bir PDF dosyası seçin.' });
-  }
-
-  if (estimateBase64Bytes(pdfDataUrl) > MAX_PDF_BYTES) {
-    return res.status(400).json({ error: 'PDF dosya boyutu 25 MB sınırını aşıyor.' });
+  const rawPdf = req.body.pdfDataUrl || req.body.pdf_data_url || req.body.pdfUrl || '';
+  const pdfCheck = validatePdfPayload(rawPdf);
+  if (!pdfCheck.ok) {
+    return res.status(400).json({ error: pdfCheck.error });
   }
 
   const nextState = {
     ...prev,
     pdf: {
       name: pdfName,
-      dataUrl: pdfDataUrl,
+      dataUrl: pdfCheck.value,
       uploadedAt: new Date().toISOString()
     },
     updatedAt: new Date().toISOString()
@@ -596,27 +699,75 @@ app.post('/api/smartboard/pdf', requireSmartboardAccount, (req, res) => {
   res.json({ ok: true, state: nextState });
 });
 
-app.put('/api/profile', requireAuth, async (req, res, next) => {
+async function handleProfileUpdate(req, res, next) {
   try {
-    if (req.user.id === 'builtin-admin') {
-      return res.json({ ok: true, user: req.user });
+    const rawAvatar =
+      req.body.avatarDataUrl ??
+      req.body.avatar_data_url ??
+      req.body.avatarUrl ??
+      req.body.avatar_url ??
+      req.body.photoDataUrl ??
+      req.body.photo_data_url ??
+      req.body.photoUrl ??
+      req.body.photo_url;
+
+    let nextAvatar = undefined;
+    if (rawAvatar === '' || rawAvatar === null || req.body.removeAvatar === true) {
+      nextAvatar = null;
+    } else if (typeof rawAvatar === 'string' && rawAvatar.trim()) {
+      const imgCheck = validateImagePayload(rawAvatar, 'Profil resmi');
+      if (!imgCheck.ok) {
+        return res.status(400).json({ error: imgCheck.error });
+      }
+      nextAvatar = imgCheck.value;
     }
-    const displayName = String(req.body.displayName || '').trim();
-    const bio = String(req.body.bio || '').trim();
+
+    if (req.user.id === 'builtin-admin') {
+      if (nextAvatar !== undefined) {
+        if (nextAvatar) userAvatarCache.set('builtin-admin', nextAvatar);
+        else userAvatarCache.delete('builtin-admin');
+      }
+      const updatedAdmin = await getUserWithAccess('builtin-admin');
+      return res.json({
+        ok: true,
+        user: updatedAdmin,
+        avatar_url: updatedAdmin.avatar_url,
+        avatarUrl: updatedAdmin.avatarUrl
+      });
+    }
+
+    const displayName = String(req.body.displayName ?? req.body.full_name ?? req.user.full_name ?? '').trim();
+    const bio = String(req.body.bio ?? req.user.bio ?? '').trim();
     if (!displayName || displayName.length > 80 || bio.length > 500) {
       return res.status(400).json({ error: 'Geçersiz profil bilgileri.' });
     }
+
     await pool.query('UPDATE users SET full_name = $1, bio = $2, updated_at = NOW() WHERE id = $3', [
       displayName,
       bio,
       req.user.id
     ]);
+
+    if (nextAvatar !== undefined) {
+      if (nextAvatar) userAvatarCache.set(String(req.user.id), nextAvatar);
+      else userAvatarCache.delete(String(req.user.id));
+    }
+
     const updatedUser = await getUserWithAccess(req.user.id);
-    res.json({ ok: true, user: updatedUser });
+    res.json({
+      ok: true,
+      user: updatedUser,
+      avatar_url: updatedUser.avatar_url,
+      avatarUrl: updatedUser.avatarUrl
+    });
   } catch (err) {
     next(err);
   }
-});
+}
+
+app.put('/api/profile', requireAuth, handleProfileUpdate);
+app.post('/api/profile', requireAuth, handleProfileUpdate);
+app.post('/api/profile/avatar', requireAuth, handleProfileUpdate);
 
 app.post('/api/announcements', requirePermission('announcements.create'), async (req, res, next) => {
   try {
@@ -664,6 +815,7 @@ app.delete('/api/admin/news/:id', requirePermission('announcements.delete'), asy
 
 app.get('/api/chat/channels', requireAuth, async (req, res, next) => {
   try {
+    await ensureDefaultGroupChannels();
     const chRes = await pool.query(
       `SELECT ch.id, ch.slug, ch.name, ch.channel_type, ch.class_id, ch.required_role_name, ch.description,
               c.name AS class_name
@@ -737,13 +889,13 @@ wss.on('connection', async (ws, req) => {
 });
 
 function formatChatMessageRow(row) {
-  const rawPhoto = row.photo_url || row.photo_data_url || null;
-  const isPdfDataUrl = typeof rawPhoto === 'string' && /^data:application\/pdf/i.test(rawPhoto);
-  const isVideoDataUrl = typeof rawPhoto === 'string' && /^data:video\//i.test(rawPhoto);
+  const rawStored = row.photo_url || row.photo_data_url || null;
+  const isPdfFromStored = typeof rawStored === 'string' && (/^data:application\/pdf/i.test(rawStored) || /\.pdf($|\?)/i.test(rawStored));
+  const isVideoFromStored = typeof rawStored === 'string' && (/^data:video\//i.test(rawStored) || /\.(mp4|webm|ogg|mov)($|\?)/i.test(rawStored));
 
-  const photoDataUrl = !isPdfDataUrl && !isVideoDataUrl ? rawPhoto : null;
-  const videoDataUrl = row.video_data_url || (isVideoDataUrl ? rawPhoto : null);
-  const pdfDataUrl = row.pdf_data_url || (isPdfDataUrl ? rawPhoto : null);
+  const photoUrl = row.photo_data_url || (!isPdfFromStored && !isVideoFromStored ? rawStored : null);
+  const videoUrl = row.video_data_url || (isVideoFromStored ? rawStored : null);
+  const pdfUrl = row.pdf_data_url || (isPdfFromStored ? rawStored : null);
 
   return {
     id: row.id,
@@ -751,13 +903,13 @@ function formatChatMessageRow(row) {
     sender_id: row.sender_id,
     body: row.body ?? row.content ?? '',
     content: row.body ?? row.content ?? '',
-    photo_url: photoDataUrl,
-    photo_data_url: photoDataUrl,
-    video_url: videoDataUrl,
-    video_data_url: videoDataUrl,
+    photo_url: photoUrl,
+    photo_data_url: photoUrl,
+    video_url: videoUrl,
+    video_data_url: videoUrl,
     video_name: row.video_name || null,
-    pdf_url: pdfDataUrl,
-    pdf_data_url: pdfDataUrl,
+    pdf_url: pdfUrl,
+    pdf_data_url: pdfUrl,
     pdf_name: row.pdf_name || null,
     created_at: row.created_at,
     sender_name: row.sender_name,
@@ -803,56 +955,45 @@ async function handlePostMessage(req, res, next) {
     const body = String(req.body.body || req.body.content || '').trim();
 
     const rawPhoto = req.body.photoDataUrl || req.body.photo_data_url || req.body.photoUrl || req.body.photo_url || null;
-    const photoDataUrl = rawPhoto ? String(rawPhoto).trim() : null;
-
     const rawVideo = req.body.videoDataUrl || req.body.video_data_url || req.body.videoUrl || req.body.video_url || null;
-    const videoDataUrl = rawVideo ? String(rawVideo).trim() : null;
-    const videoName = (req.body.videoName || req.body.video_name)
-      ? String(req.body.videoName || req.body.video_name).trim().slice(0, 255)
-      : videoDataUrl
-        ? 'video.mp4'
-        : null;
-
     const rawPdf = req.body.pdfDataUrl || req.body.pdf_data_url || req.body.pdfUrl || req.body.pdf_url || null;
-    const pdfDataUrl = rawPdf ? String(rawPdf).trim() : null;
-    const pdfName = (req.body.pdfName || req.body.pdf_name)
-      ? String(req.body.pdfName || req.body.pdf_name).trim().slice(0, 255)
-      : pdfDataUrl
-        ? 'belge.pdf'
-        : null;
+
+    let photoDataUrl = null;
+    if (rawPhoto) {
+      const check = validateImagePayload(rawPhoto, 'Fotoğraf');
+      if (!check.ok) return res.status(400).json({ error: check.error });
+      photoDataUrl = check.value;
+    }
+
+    let videoDataUrl = null;
+    let videoName = null;
+    if (rawVideo) {
+      const check = validateVideoPayload(rawVideo);
+      if (!check.ok) return res.status(400).json({ error: check.error });
+      videoDataUrl = check.value;
+      videoName = (req.body.videoName || req.body.video_name)
+        ? String(req.body.videoName || req.body.video_name).trim().slice(0, 255)
+        : 'video.mp4';
+    }
+
+    let pdfDataUrl = null;
+    let pdfName = null;
+    if (rawPdf) {
+      const check = validatePdfPayload(rawPdf);
+      if (!check.ok) return res.status(400).json({ error: check.error });
+      pdfDataUrl = check.value;
+      pdfName = (req.body.pdfName || req.body.pdf_name)
+        ? String(req.body.pdfName || req.body.pdf_name).trim().slice(0, 255)
+        : 'belge.pdf';
+    } else if (req.body.pdfName || req.body.pdf_name) {
+      pdfName = String(req.body.pdfName || req.body.pdf_name).trim().slice(0, 255);
+    }
 
     if (!body && !photoDataUrl && !videoDataUrl && !pdfDataUrl && !pdfName) {
       return res.status(400).json({ error: 'Mesaj veya dosya boş olamaz.' });
     }
     if (body.length > 1000) {
       return res.status(400).json({ error: 'Mesaj en fazla 1000 karakter olabilir.' });
-    }
-
-    if (photoDataUrl) {
-      if (!/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(photoDataUrl)) {
-        return res.status(400).json({ error: 'Desteklenmeyen fotoğraf biçimi.' });
-      }
-      if (estimateBase64Bytes(photoDataUrl) > MAX_IMAGE_BYTES) {
-        return res.status(400).json({ error: 'Fotoğraf boyutu 10 MB sınırını aşıyor.' });
-      }
-    }
-
-    if (videoDataUrl) {
-      if (!/^data:video\/(mp4|webm|ogg|quicktime);base64,/i.test(videoDataUrl)) {
-        return res.status(400).json({ error: 'Desteklenmeyen video biçimi (MP4, WebM veya OGG kullanın).' });
-      }
-      if (estimateBase64Bytes(videoDataUrl) > MAX_VIDEO_BYTES) {
-        return res.status(400).json({ error: 'Video boyutu 25 MB sınırını aşıyor.' });
-      }
-    }
-
-    if (pdfDataUrl) {
-      if (!/^data:application\/pdf(?:;[^,]+)?;base64,/i.test(pdfDataUrl)) {
-        return res.status(400).json({ error: 'Desteklenmeyen PDF biçimi.' });
-      }
-      if (estimateBase64Bytes(pdfDataUrl) > MAX_PDF_BYTES) {
-        return res.status(400).json({ error: 'PDF boyutu 25 MB sınırını aşıyor.' });
-      }
     }
 
     const chRes = await pool.query('SELECT * FROM chat_channels WHERE id = $1', [channelId]);
@@ -862,9 +1003,7 @@ async function handlePostMessage(req, res, next) {
       return res.status(403).json({ error: 'Bu kanala mesaj gönderme yetkiniz yok.' });
     }
 
-    // Mevcut veritabanı şemasındaki photo_url sütununa resim/video/pdf veri URL'si kaydedilir;
-    // istemciye tüm açılabilir alanlar (photo_data_url, video_data_url, pdf_data_url) birlikte döner.
-    const storedAttachmentUrl = photoDataUrl || videoDataUrl || pdfDataUrl || null;
+    const storedAttachmentUrl = photoDataUrl || pdfDataUrl || videoDataUrl || null;
     const storedFileName = pdfName || videoName || null;
 
     const ins = await pool.query(
@@ -925,7 +1064,7 @@ app.get('/api/admin/overview', requireAuth, async (req, res, next) => {
 
     const [usersRes, classesRes, rolesRes, auditRes] = await Promise.all([
       pool.query(
-        `SELECT u.id, u.username, u.full_name AS display_name, u.class_id, u.is_active, u.created_at,
+        `SELECT u.id, u.username, u.full_name AS display_name, u.bio, u.class_id, u.is_active, u.created_at,
                 c.name AS class_name,
                 COALESCE(array_agg(r.name) FILTER (WHERE r.name IS NOT NULL), '{}') AS roles
          FROM users u
@@ -947,8 +1086,17 @@ app.get('/api/admin/overview', requireAuth, async (req, res, next) => {
       )
     ]);
 
+    const users = usersRes.rows.map((u) => {
+      const avatar = userAvatarCache.get(String(u.id)) || null;
+      return {
+        ...u,
+        avatar_url: avatar,
+        avatarUrl: avatar
+      };
+    });
+
     res.json({
-      users: usersRes.rows,
+      users,
       classes: classesRes.rows,
       roles: rolesRes.rows,
       auditLogs: auditRes.rows
@@ -1014,31 +1162,94 @@ app.post('/api/admin/users', requirePermission('users.manage'), async (req, res,
   }
 });
 
-app.patch('/api/admin/users/:userId/roles', requirePermission('roles.assign'), async (req, res, next) => {
+async function handleAdminUpdateUser(req, res, next) {
   const client = await pool.connect();
   try {
-    const roleNames = Array.isArray(req.body.roles) ? req.body.roles : [];
-    await client.query('BEGIN');
-    await client.query('DELETE FROM user_roles WHERE user_id = $1', [req.params.userId]);
-    for (const rName of roleNames) {
-      const rRes = await client.query('SELECT id FROM roles WHERE name = $1', [rName]);
-      if (rRes.rows[0]) {
-        await client.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [
-          req.params.userId,
-          rRes.rows[0].id
-        ]);
+    const targetId = req.params.userId;
+    const existingRes = await client.query('SELECT id, username, full_name, class_id FROM users WHERE id = $1', [targetId]);
+    const existingUser = existingRes.rows[0];
+    if (!existingUser) return res.status(404).json({ error: 'Kullanıcı bulunamadı.' });
+
+    const nextUsername = req.body.username !== undefined
+      ? String(req.body.username || '').trim().toLowerCase()
+      : existingUser.username;
+    if (!/^[a-z0-9_.-]{3,40}$/.test(nextUsername)) {
+      return res.status(400).json({ error: 'Geçerli bir kullanıcı adı girin (en az 3 karakter).' });
+    }
+
+    const nextDisplayName = req.body.displayName !== undefined || req.body.fullName !== undefined
+      ? (String(req.body.displayName ?? req.body.fullName ?? '').trim() || nextUsername)
+      : existingUser.full_name;
+
+    const nextPassword = req.body.password !== undefined ? String(req.body.password) : '';
+    if (nextPassword && nextPassword.length < 6) {
+      return res.status(400).json({ error: 'Yeni şifre en az 6 karakter olmalıdır.' });
+    }
+
+    let nextClassId = existingUser.class_id;
+    let nextClassName = null;
+    if (req.body.className !== undefined) {
+      const clsStr = String(req.body.className || '').trim();
+      if (!clsStr) {
+        nextClassId = null;
+      } else {
+        const cRes = await client.query('SELECT id, name FROM classes WHERE name = $1', [clsStr]);
+        if (cRes.rows[0]) {
+          nextClassId = cRes.rows[0].id;
+          nextClassName = cRes.rows[0].name;
+        }
       }
     }
+
+    const roleNames = Array.isArray(req.body.roles) ? [...req.body.roles] : null;
+    if (roleNames && nextClassName && !roleNames.includes(nextClassName)) {
+      roleNames.push(nextClassName);
+    }
+
+    await client.query('BEGIN');
+    if (nextPassword) {
+      await client.query(
+        'UPDATE users SET username = $1, full_name = $2, password_hash = $3, class_id = $4, updated_at = NOW() WHERE id = $5',
+        [nextUsername, nextDisplayName, hashPassword(nextPassword), nextClassId, targetId]
+      );
+    } else {
+      await client.query(
+        'UPDATE users SET username = $1, full_name = $2, class_id = $3, updated_at = NOW() WHERE id = $4',
+        [nextUsername, nextDisplayName, nextClassId, targetId]
+      );
+    }
+
+    if (roleNames) {
+      await client.query('DELETE FROM user_roles WHERE user_id = $1', [targetId]);
+      for (const rName of roleNames) {
+        const rRes = await client.query('SELECT id FROM roles WHERE name = $1', [rName]);
+        if (rRes.rows[0]) {
+          await client.query('INSERT INTO user_roles (user_id, role_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [
+            targetId,
+            rRes.rows[0].id
+          ]);
+        }
+      }
+    }
+
     await client.query('COMMIT');
-    await writeAuditLog(req, 'user.roles.update', 'user', req.params.userId, { roles: roleNames });
+    await writeAuditLog(req, 'user.update', 'user', targetId, {
+      username: nextUsername,
+      passwordChanged: Boolean(nextPassword),
+      roles: roleNames
+    });
     res.json({ ok: true });
   } catch (err) {
     await client.query('ROLLBACK');
+    if (err.code === '23505') return res.status(409).json({ error: 'Bu kullanıcı adı zaten kullanımda.' });
     next(err);
   } finally {
     client.release();
   }
-});
+}
+
+app.patch('/api/admin/users/:userId', requirePermission('users.manage'), handleAdminUpdateUser);
+app.patch('/api/admin/users/:userId/roles', requirePermission('roles.assign'), handleAdminUpdateUser);
 
 app.delete('/api/admin/users/:userId', requirePermission('users.manage'), async (req, res, next) => {
   try {
@@ -1065,5 +1276,6 @@ app.use((err, _req, res, _next) => {
 });
 
 server.listen(PORT, () => {
+  ensureDefaultGroupChannels();
   console.log(`SATSO MTAL Portalı ${PORT} portunda çalışıyor.`);
 });
