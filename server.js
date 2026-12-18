@@ -32,6 +32,10 @@ const SESSION_COOKIE_NAME = 'satso_session';
 const CSRF_COOKIE_NAME = 'satso_csrf';
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_VIDEO_BYTES = 25 * 1024 * 1024; // 25 MB
+const MAX_PDF_BYTES = 25 * 1024 * 1024; // 25 MB
+
 const FULL_ACCESS_ROLES = new Set(['Admin', 'Developer']);
 const HIGH_CONTROL_ROLES = new Set(['Admin', 'Developer', 'Manager']);
 const STAFF_ROLES = new Set(['Meslek Ö.', 'Kültür Ö.', 'Psikolojik Rehber (PDR)', 'Müdür', 'Müdür Yardımcısı']);
@@ -42,9 +46,10 @@ const BUILTIN_ADMIN_PASSWORD = process.env.BUILTIN_ADMIN_PASSWORD || 'Admin1234'
 
 const loginAttempts = new Map();
 const builtinSessions = new Map();
+const smartboardStates = new Map();
 
 app.set('trust proxy', 1);
-app.use(express.json({ limit: '6mb' }));
+app.use(express.json({ limit: '45mb' }));
 app.use(cookieParser());
 app.use(express.static(__dirname));
 
@@ -129,9 +134,49 @@ function clearSessionCookies(res) {
   res.clearCookie(CSRF_COOKIE_NAME, { path: '/' });
 }
 
+function estimateBase64Bytes(dataUrl) {
+  if (!dataUrl || typeof dataUrl !== 'string') return 0;
+  const commaIdx = dataUrl.indexOf(',');
+  const base64Part = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : dataUrl;
+  return Math.floor((base64Part.length * 3) / 4);
+}
+
+function buildSmartboardMenuConfig(user) {
+  const allowed = Boolean(user && user.isSmartboard);
+  if (!allowed) {
+    return {
+      enabled: false,
+      menuTitle: 'Akıllı Tahta Menüsü',
+      boards: [],
+      tools: [],
+      features: { pdfUpload: false, pen: false, eraser: false }
+    };
+  }
+
+  return {
+    enabled: true,
+    menuTitle: 'Akıllı Tahta Menüsü',
+    boards: [
+      { id: 'whiteboard', label: 'Beyaz Tahta', background: '#ffffff', inkColor: '#111827' },
+      { id: 'chalkboard', label: 'Kara Tahta', background: '#14261c', inkColor: '#f8fafc' }
+    ],
+    tools: [
+      { id: 'smart-pen', label: 'Akıllı Tahta Kalem', defaultColor: '#2563eb', defaultSize: 5 },
+      { id: 'pen', label: 'Kalem', defaultColor: '#111827', defaultSize: 3 },
+      { id: 'eraser', label: 'Silgi', defaultSize: 22 }
+    ],
+    features: {
+      pdfUpload: true,
+      maxPdfSizeMB: 25,
+      pen: true,
+      eraser: true
+    }
+  };
+}
+
 async function getUserWithAccess(userId) {
   if (userId === 'builtin-admin') {
-    return {
+    const baseUser = {
       id: 'builtin-admin',
       username: BUILTIN_ADMIN_USERNAME,
       displayName: 'Admin',
@@ -152,6 +197,10 @@ async function getUserWithAccess(userId) {
       isHighControl: true,
       isTeacherPanel: false,
       isSmartboard: false
+    };
+    return {
+      ...baseUser,
+      smartboardMenu: buildSmartboardMenuConfig(baseUser)
     };
   }
 
@@ -193,7 +242,7 @@ async function getUserWithAccess(userId) {
   const isTeacherPanel = roleNames.some((r) => STAFF_ROLES.has(r));
   const isSmartboard = roleNames.some((r) => SMARTBOARD_ROLES.has(r));
 
-  return {
+  const enriched = {
     ...user,
     displayName: user.full_name,
     classes: user.class_name ? [user.class_name] : [],
@@ -203,6 +252,11 @@ async function getUserWithAccess(userId) {
     isHighControl,
     isTeacherPanel,
     isSmartboard
+  };
+
+  return {
+    ...enriched,
+    smartboardMenu: buildSmartboardMenuConfig(enriched)
   };
 }
 
@@ -216,6 +270,14 @@ function canAccessChannel(user, channel) {
   }
   if (!channel.required_role_name) return true;
   return user.roles.includes(channel.required_role_name);
+}
+
+function requireSmartboardAccount(req, res, next) {
+  if (!req.user) return res.status(401).json({ error: 'Oturum açmanız gerekiyor.' });
+  if (!req.user.isSmartboard) {
+    return res.status(403).json({ error: 'Bu özellik yalnızca Akıllı Tahta hesabına özeldir.' });
+  }
+  next();
 }
 
 async function attachAuth(req, res, next) {
@@ -421,11 +483,117 @@ app.get('/api/portal/bootstrap', async (req, res, next) => {
       user: req.user || null,
       classes: classesRes.rows,
       announcements: announcementsRes.rows,
-      workshops: []
+      workshops: [],
+      mediaLimits: {
+        imageMaxBytes: MAX_IMAGE_BYTES,
+        imageMaxMB: 10,
+        videoMaxBytes: MAX_VIDEO_BYTES,
+        videoMaxMB: 25,
+        pdfMaxBytes: MAX_PDF_BYTES,
+        pdfMaxMB: 25
+      }
     });
   } catch (err) {
     next(err);
   }
+});
+
+// Yalnızca Akıllı Tahta hesabına özel tahta durumu ve PDF yükleme endpoint'leri
+app.get('/api/smartboard/state', requireSmartboardAccount, (req, res) => {
+  const key = String(req.user.id);
+  const current = smartboardStates.get(key) || {
+    boardMode: 'whiteboard', // 'whiteboard' | 'chalkboard'
+    activeTool: 'smart-pen', // 'smart-pen' | 'pen' | 'eraser'
+    color: '#2563eb',
+    brushSize: 5,
+    strokes: [],
+    pdf: null,
+    updatedAt: new Date().toISOString()
+  };
+
+  res.json({
+    menu: req.user.smartboardMenu,
+    state: current
+  });
+});
+
+app.post('/api/smartboard/state', requireSmartboardAccount, (req, res) => {
+  const key = String(req.user.id);
+  const prev = smartboardStates.get(key) || {
+    boardMode: 'whiteboard',
+    activeTool: 'smart-pen',
+    color: '#2563eb',
+    brushSize: 5,
+    strokes: [],
+    pdf: null
+  };
+
+  const boardMode = req.body.boardMode === 'chalkboard' ? 'chalkboard' : 'whiteboard';
+  const validTools = new Set(['smart-pen', 'pen', 'eraser']);
+  const activeTool = validTools.has(req.body.activeTool) ? req.body.activeTool : prev.activeTool;
+  const color = typeof req.body.color === 'string' && req.body.color.trim()
+    ? req.body.color.trim().slice(0, 32)
+    : boardMode === 'chalkboard'
+      ? '#f8fafc'
+      : '#2563eb';
+  const rawSize = Number(req.body.brushSize);
+  const brushSize = Number.isFinite(rawSize) ? Math.min(80, Math.max(1, rawSize)) : prev.brushSize;
+  const strokes = Array.isArray(req.body.strokes) ? req.body.strokes.slice(-500) : prev.strokes;
+
+  const nextState = {
+    ...prev,
+    boardMode,
+    activeTool,
+    color,
+    brushSize,
+    strokes,
+    updatedAt: new Date().toISOString()
+  };
+
+  smartboardStates.set(key, nextState);
+  res.json({ ok: true, state: nextState });
+});
+
+app.post('/api/smartboard/pdf', requireSmartboardAccount, (req, res) => {
+  const key = String(req.user.id);
+  const prev = smartboardStates.get(key) || {
+    boardMode: 'whiteboard',
+    activeTool: 'smart-pen',
+    color: '#2563eb',
+    brushSize: 5,
+    strokes: [],
+    pdf: null
+  };
+
+  if (req.body.clear === true) {
+    const cleared = { ...prev, pdf: null, updatedAt: new Date().toISOString() };
+    smartboardStates.set(key, cleared);
+    return res.json({ ok: true, state: cleared });
+  }
+
+  const pdfName = String(req.body.pdfName || 'ders-notu.pdf').trim().slice(0, 255) || 'ders-notu.pdf';
+  const pdfDataUrl = typeof req.body.pdfDataUrl === 'string' ? req.body.pdfDataUrl.trim() : '';
+
+  if (!pdfDataUrl || !/^data:application\/pdf(?:;[^,]+)?;base64,/i.test(pdfDataUrl)) {
+    return res.status(400).json({ error: 'Geçerli bir PDF dosyası seçin.' });
+  }
+
+  if (estimateBase64Bytes(pdfDataUrl) > MAX_PDF_BYTES) {
+    return res.status(400).json({ error: 'PDF dosya boyutu 25 MB sınırını aşıyor.' });
+  }
+
+  const nextState = {
+    ...prev,
+    pdf: {
+      name: pdfName,
+      dataUrl: pdfDataUrl,
+      uploadedAt: new Date().toISOString()
+    },
+    updatedAt: new Date().toISOString()
+  };
+
+  smartboardStates.set(key, nextState);
+  res.json({ ok: true, state: nextState });
 });
 
 app.put('/api/profile', requireAuth, async (req, res, next) => {
@@ -568,6 +736,35 @@ wss.on('connection', async (ws, req) => {
   }
 });
 
+function formatChatMessageRow(row) {
+  const rawPhoto = row.photo_url || row.photo_data_url || null;
+  const isPdfDataUrl = typeof rawPhoto === 'string' && /^data:application\/pdf/i.test(rawPhoto);
+  const isVideoDataUrl = typeof rawPhoto === 'string' && /^data:video\//i.test(rawPhoto);
+
+  const photoDataUrl = !isPdfDataUrl && !isVideoDataUrl ? rawPhoto : null;
+  const videoDataUrl = row.video_data_url || (isVideoDataUrl ? rawPhoto : null);
+  const pdfDataUrl = row.pdf_data_url || (isPdfDataUrl ? rawPhoto : null);
+
+  return {
+    id: row.id,
+    channel_id: row.channel_id,
+    sender_id: row.sender_id,
+    body: row.body ?? row.content ?? '',
+    content: row.body ?? row.content ?? '',
+    photo_url: photoDataUrl,
+    photo_data_url: photoDataUrl,
+    video_url: videoDataUrl,
+    video_data_url: videoDataUrl,
+    video_name: row.video_name || null,
+    pdf_url: pdfDataUrl,
+    pdf_data_url: pdfDataUrl,
+    pdf_name: row.pdf_name || null,
+    created_at: row.created_at,
+    sender_name: row.sender_name,
+    sender_username: row.sender_username
+  };
+}
+
 async function handleGetMessages(req, res, next) {
   try {
     const channelId = req.query.channelId || req.params.channelId;
@@ -588,7 +785,7 @@ async function handleGetMessages(req, res, next) {
        LIMIT 100`,
       [channel.id]
     );
-    res.json({ messages: msgRes.rows });
+    res.json({ messages: msgRes.rows.map(formatChatMessageRow) });
   } catch (err) {
     next(err);
   }
@@ -604,20 +801,58 @@ async function handlePostMessage(req, res, next) {
     }
     const channelId = req.body.channelId || req.params.channelId;
     const body = String(req.body.body || req.body.content || '').trim();
-    const photoDataUrl = req.body.photoDataUrl ? String(req.body.photoDataUrl) : null;
-    const pdfName = req.body.pdfName ? String(req.body.pdfName).slice(0, 255) : null;
 
-    if (!body && !photoDataUrl && !pdfName) {
+    const rawPhoto = req.body.photoDataUrl || req.body.photo_data_url || req.body.photoUrl || req.body.photo_url || null;
+    const photoDataUrl = rawPhoto ? String(rawPhoto).trim() : null;
+
+    const rawVideo = req.body.videoDataUrl || req.body.video_data_url || req.body.videoUrl || req.body.video_url || null;
+    const videoDataUrl = rawVideo ? String(rawVideo).trim() : null;
+    const videoName = (req.body.videoName || req.body.video_name)
+      ? String(req.body.videoName || req.body.video_name).trim().slice(0, 255)
+      : videoDataUrl
+        ? 'video.mp4'
+        : null;
+
+    const rawPdf = req.body.pdfDataUrl || req.body.pdf_data_url || req.body.pdfUrl || req.body.pdf_url || null;
+    const pdfDataUrl = rawPdf ? String(rawPdf).trim() : null;
+    const pdfName = (req.body.pdfName || req.body.pdf_name)
+      ? String(req.body.pdfName || req.body.pdf_name).trim().slice(0, 255)
+      : pdfDataUrl
+        ? 'belge.pdf'
+        : null;
+
+    if (!body && !photoDataUrl && !videoDataUrl && !pdfDataUrl && !pdfName) {
       return res.status(400).json({ error: 'Mesaj veya dosya boş olamaz.' });
     }
     if (body.length > 1000) {
       return res.status(400).json({ error: 'Mesaj en fazla 1000 karakter olabilir.' });
     }
-    if (photoDataUrl && !/^data:image\/(png|jpeg|webp);base64,/i.test(photoDataUrl)) {
-      return res.status(400).json({ error: 'Desteklenmeyen fotoğraf biçimi.' });
+
+    if (photoDataUrl) {
+      if (!/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(photoDataUrl)) {
+        return res.status(400).json({ error: 'Desteklenmeyen fotoğraf biçimi.' });
+      }
+      if (estimateBase64Bytes(photoDataUrl) > MAX_IMAGE_BYTES) {
+        return res.status(400).json({ error: 'Fotoğraf boyutu 10 MB sınırını aşıyor.' });
+      }
     }
-    if (photoDataUrl && Buffer.byteLength(photoDataUrl, 'utf8') > 3 * 1024 * 1024) {
-      return res.status(400).json({ error: 'Fotoğraf boyutu 2 MB sınırını aşıyor.' });
+
+    if (videoDataUrl) {
+      if (!/^data:video\/(mp4|webm|ogg|quicktime);base64,/i.test(videoDataUrl)) {
+        return res.status(400).json({ error: 'Desteklenmeyen video biçimi (MP4, WebM veya OGG kullanın).' });
+      }
+      if (estimateBase64Bytes(videoDataUrl) > MAX_VIDEO_BYTES) {
+        return res.status(400).json({ error: 'Video boyutu 25 MB sınırını aşıyor.' });
+      }
+    }
+
+    if (pdfDataUrl) {
+      if (!/^data:application\/pdf(?:;[^,]+)?;base64,/i.test(pdfDataUrl)) {
+        return res.status(400).json({ error: 'Desteklenmeyen PDF biçimi.' });
+      }
+      if (estimateBase64Bytes(pdfDataUrl) > MAX_PDF_BYTES) {
+        return res.status(400).json({ error: 'PDF boyutu 25 MB sınırını aşıyor.' });
+      }
     }
 
     const chRes = await pool.query('SELECT * FROM chat_channels WHERE id = $1', [channelId]);
@@ -627,18 +862,28 @@ async function handlePostMessage(req, res, next) {
       return res.status(403).json({ error: 'Bu kanala mesaj gönderme yetkiniz yok.' });
     }
 
+    // Mevcut veritabanı şemasındaki photo_url sütununa resim/video/pdf veri URL'si kaydedilir;
+    // istemciye tüm açılabilir alanlar (photo_data_url, video_data_url, pdf_data_url) birlikte döner.
+    const storedAttachmentUrl = photoDataUrl || videoDataUrl || pdfDataUrl || null;
+    const storedFileName = pdfName || videoName || null;
+
     const ins = await pool.query(
       `INSERT INTO chat_messages (channel_id, sender_id, content, photo_url, pdf_name)
        VALUES ($1, $2, $3, $4, $5)
        RETURNING id, channel_id, sender_id, content AS body, photo_url AS photo_data_url, pdf_name, created_at`,
-      [channel.id, req.user.id, body, photoDataUrl, pdfName]
+      [channel.id, req.user.id, body, storedAttachmentUrl, storedFileName]
     );
 
-    const message = {
+    const message = formatChatMessageRow({
       ...ins.rows[0],
+      photo_data_url: photoDataUrl,
+      video_data_url: videoDataUrl,
+      video_name: videoName,
+      pdf_data_url: pdfDataUrl,
+      pdf_name: pdfName,
       sender_name: req.user.full_name,
       sender_username: req.user.username
-    };
+    });
 
     broadcastChannelMessage(channel.id, { type: 'message', message });
     res.status(201).json({ message });
