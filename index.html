@@ -86,6 +86,57 @@
             box-shadow: 0 12px 24px -14px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(249, 115, 22, 0.08);
         }
 
+        /* Tahta Renk ve Kalınlık Kontrol Efektleri */
+        .sb-control-pill {
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                        box-shadow 0.22s ease,
+                        border-color 0.22s ease,
+                        background-color 0.22s ease;
+        }
+        .sb-control-pill:hover {
+            transform: translateY(-1px) scale(1.02);
+            border-color: rgba(249, 115, 22, 0.55);
+            box-shadow: 0 8px 18px -10px rgba(234, 88, 12, 0.45);
+        }
+        .sb-color-swatch {
+            transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease;
+        }
+        .sb-color-swatch:hover {
+            transform: scale(1.12);
+            box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.28);
+        }
+        .sb-size-slider {
+            transition: transform 0.2s ease, filter 0.2s ease;
+        }
+        .sb-size-slider:hover {
+            transform: scaleY(1.15);
+            filter: drop-shadow(0 0 6px rgba(249, 115, 22, 0.35));
+        }
+        #smartboard-stage:fullscreen {
+            padding: 16px;
+            background: #0f172a;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        #smartboard-stage:fullscreen #smartboard-board-shell {
+            flex: 1;
+            min-height: 0;
+            height: 100%;
+        }
+        #smartboard-stage.sb-fullscreen-active #sb-side-tools-left,
+        #smartboard-stage.sb-fullscreen-active #sb-side-tools-right {
+            display: flex !important;
+        }
+        .sb-touch-zoomable {
+            touch-action: manipulation;
+        }
+        #smartboard-stage:fullscreen #smartboard-board-shell {
+            flex: 1;
+            min-height: 0;
+            height: 100%;
+        }
+
         /* Karanlık Tema Kuralları */
         html.dark-theme body { background-color: #090d16; color: #f1f5f9; }
         html.dark-theme header, html.dark-theme aside, html.dark-theme footer, html.dark-theme .bg-white {
@@ -438,15 +489,15 @@
 
             <!-- 6B. AKILLI TAHTA -->
             <section id="tab-smartboard" class="hidden tab-panel space-y-5">
-                <div class="rounded-2xl bg-white border border-slate-200/80 p-6 space-y-5">
+                <div id="smartboard-stage" class="rounded-2xl bg-white border border-slate-200/80 p-6 space-y-5">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 class="text-xl font-black text-slate-900">Akıllı Tahta Menüsü</h2>
-                            <p class="text-xs text-slate-500 mt-1">Sınıf içi ekran kullanımı için hızlı eğitim erişim alanı ve akıllı tahta araç gereçleri.</p>
+                            <p class="text-xs text-slate-500 mt-1">Beyaz tahta, kara tahta, kalem, silgi ve tam ekran PDF sunum alanı.</p>
                         </div>
-                        <button type="button" id="smartboard-fullscreen-btn" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-orange-600 text-white text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors">
+                        <button type="button" id="smartboard-fullscreen-btn" class="sb-control-pill px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-orange-600 text-white text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors">
                             <i data-lucide="maximize-2" class="w-4 h-4 text-orange-400"></i>
-                            <span>Tam Ekran</span>
+                            <span id="smartboard-fullscreen-label">Tam Ekran</span>
                         </button>
                     </div>
 
@@ -455,48 +506,79 @@
                     </div>
 
                     <div id="smartboard-tools-studio" class="hidden space-y-4">
-                        <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                        <div class="flex flex-wrap items-center justify-between gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-200">
                             <div class="flex flex-wrap items-center gap-1.5">
-                                <button type="button" id="sb-board-white-btn" class="px-3 py-2 rounded-xl bg-white text-slate-900 border border-slate-300 text-xs font-extrabold">Beyaz Tahta</button>
-                                <button type="button" id="sb-board-black-btn" class="px-3 py-2 rounded-xl bg-slate-900 text-white border border-slate-800 text-xs font-extrabold">Kara Tahta</button>
-                                <button type="button" id="sb-tool-smartpen-btn" class="px-3 py-2 rounded-xl bg-orange-600 text-white text-xs font-extrabold">Akıllı Tahta Kalem</button>
-                                <button type="button" id="sb-tool-pen-btn" class="px-3 py-2 rounded-xl bg-white hover:bg-orange-50 text-slate-700 border border-slate-200 text-xs font-extrabold">Kalem</button>
-                                <button type="button" id="sb-tool-eraser-btn" class="px-3 py-2 rounded-xl bg-white hover:bg-orange-50 text-slate-700 border border-slate-200 text-xs font-extrabold">Silgi</button>
-                                <button type="button" id="sb-clear-board-btn" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold">Temizle</button>
+                                <button type="button" id="sb-board-white-btn" class="sb-control-pill px-3 py-2 rounded-xl bg-white text-slate-900 border border-slate-300 text-xs font-extrabold">Beyaz Tahta</button>
+                                <button type="button" id="sb-board-black-btn" class="sb-control-pill px-3 py-2 rounded-xl bg-slate-900 text-white border border-slate-800 text-xs font-extrabold">Kara Tahta</button>
+                                <button type="button" id="sb-tool-pen-btn" class="sb-control-pill px-3 py-2 rounded-xl bg-orange-600 text-white text-xs font-extrabold">Kalem</button>
+                                <button type="button" id="sb-tool-eraser-btn" class="sb-control-pill px-3 py-2 rounded-xl bg-white hover:bg-orange-50 text-slate-700 border border-slate-200 text-xs font-extrabold">Silgi</button>
+                                <button type="button" id="sb-clear-board-btn" class="sb-control-pill px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold">Temizle</button>
                             </div>
-                            <div class="flex flex-wrap items-center gap-2">
-                                <label class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700">
+
+                            <div class="flex flex-wrap items-center gap-2.5">
+                                <label class="sb-control-pill inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700">
                                     <span>Renk</span>
-                                    <input type="color" id="sb-color-picker" value="#2563eb" class="w-8 h-8 rounded-lg border border-slate-200 cursor-pointer bg-transparent">
+                                    <input type="color" id="sb-color-picker" value="#2563eb" class="sb-color-swatch w-7 h-7 rounded-lg border border-slate-200 cursor-pointer bg-transparent">
                                 </label>
-                                <label class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                                <label class="sb-control-pill inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700">
                                     <span>Kalınlık</span>
-                                    <input type="range" id="sb-size-range" min="2" max="36" value="5" class="w-20 accent-orange-600">
+                                    <input type="range" id="sb-size-range" min="2" max="36" value="5" class="sb-size-slider w-24 accent-orange-600 cursor-pointer">
+                                    <span id="sb-size-value" class="text-[11px] font-extrabold text-orange-600 tabular-nums w-6 text-right">5px</span>
                                 </label>
-                                <label class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-orange-600 text-white text-xs font-extrabold cursor-pointer transition-colors">
+                                <label class="sb-control-pill px-3 py-2 rounded-xl bg-slate-900 hover:bg-orange-600 text-white text-xs font-extrabold cursor-pointer">
                                     <span>PDF Yükle (Max 30MB)</span>
                                     <input type="file" id="sb-pdf-upload-input" accept="application/pdf" class="hidden">
                                 </label>
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                            <div id="smartboard-canvas-frame" class="lg:col-span-8 rounded-2xl border-2 border-slate-200 overflow-hidden bg-white min-h-[360px]">
-                                <canvas id="smartboard-canvas" width="960" height="420" class="w-full h-[360px] touch-none block cursor-crosshair"></canvas>
+                        <!-- PDF Sayfa Kontrol Barı (PDF yüklendiğinde görünür) -->
+                        <div id="sb-pdf-nav-bar" class="hidden flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-orange-50/70 border border-orange-200">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <i data-lucide="file-text" class="w-4 h-4 text-orange-600 shrink-0"></i>
+                                <span id="sb-pdf-title" class="text-xs font-black text-slate-900 truncate">PDF Belgesi</span>
                             </div>
-                            <div class="lg:col-span-4 rounded-2xl bg-slate-50 border border-slate-200 p-4 flex flex-col justify-between gap-3 min-h-[360px]">
-                                <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-2">
-                                    <span id="sb-pdf-title" class="text-xs font-black text-slate-800 truncate">Yüklü PDF Yok</span>
-                                    <button type="button" id="sb-clear-pdf-btn" class="hidden px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-extrabold">Kaldır</button>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" id="sb-prev-page-btn" class="sb-control-pill px-3 py-1.5 rounded-xl bg-white hover:bg-orange-100 text-slate-800 border border-slate-200 text-xs font-extrabold">← Önceki</button>
+                                <div class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                                    <span>Sayfa</span>
+                                    <input type="number" id="sb-page-input" min="1" value="1" class="w-16 px-2 py-1 rounded-lg border border-slate-300 text-xs font-extrabold text-center tabular-nums">
                                 </div>
-                                <div id="sb-pdf-viewer-container" class="flex-1 rounded-xl bg-white border border-slate-200 overflow-hidden flex items-center justify-center p-3 text-center">
-                                    <p class="text-xs text-slate-500">Yüklenen PDF burada görüntülenir.</p>
+                                <button type="button" id="sb-next-page-btn" class="sb-control-pill px-3 py-1.5 rounded-xl bg-white hover:bg-orange-100 text-slate-800 border border-slate-200 text-xs font-extrabold">Sonraki →</button>
+                                <button type="button" id="sb-clear-pdf-btn" class="sb-control-pill px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold">Tahtaya Dön</button>
+                            </div>
+                        </div>
+
+                        <!-- Ana Tahta / PDF Alanı: PDF yüklendiğinde beyaz tahtanın yerini PDF alır -->
+                        <div id="smartboard-board-shell" class="relative rounded-2xl border-2 border-slate-200 overflow-hidden bg-white h-[500px] flex items-stretch">
+                            <!-- Tam Ekranda Sol Araçlar: Kalem, Silgi, Parmak/Yakınlaştırma Modu -->
+                            <div id="sb-side-tools-left" class="hidden z-20 flex-col justify-center gap-2 p-2.5 bg-slate-900/90 backdrop-blur border-r border-slate-700 text-white shrink-0">
+                                <button type="button" id="sb-fs-touch-btn" class="sb-control-pill px-3 py-2 rounded-xl bg-emerald-600 text-white text-[11px] font-extrabold">Parmak / Yakınlaştır</button>
+                                <button type="button" id="sb-fs-pen-btn" class="sb-control-pill px-3 py-2 rounded-xl bg-slate-800 hover:bg-orange-600 text-white text-[11px] font-extrabold">Kalem</button>
+                                <button type="button" id="sb-fs-eraser-btn" class="sb-control-pill px-3 py-2 rounded-xl bg-slate-800 hover:bg-orange-600 text-white text-[11px] font-extrabold">Silgi</button>
+                            </div>
+
+                            <div id="sb-board-layer" class="flex-1 min-w-0 h-full relative overflow-auto sb-touch-zoomable">
+                                <canvas id="smartboard-canvas" width="1280" height="640" class="w-full h-full block cursor-crosshair sb-touch-zoomable"></canvas>
+                            </div>
+                            <div id="sb-pdf-layer" class="hidden flex-1 min-w-0 h-full bg-slate-900 overflow-auto sb-touch-zoomable">
+                                <iframe id="sb-pdf-frame" src="" title="Akıllı Tahta PDF" class="w-full h-full border-0 bg-white sb-touch-zoomable"></iframe>
+                            </div>
+
+                            <!-- Tam Ekranda Sağ Araçlar: Önceki/Sonraki Sayfa & Sayfa No Gir -->
+                            <div id="sb-side-tools-right" class="hidden z-20 flex-col justify-center gap-2 p-2.5 bg-slate-900/90 backdrop-blur border-l border-slate-700 text-white shrink-0">
+                                <button type="button" id="sb-fs-prev-page-btn" class="sb-control-pill px-3 py-2 rounded-xl bg-slate-800 hover:bg-orange-600 text-white text-[11px] font-extrabold">← Sayfa</button>
+                                <button type="button" id="sb-fs-next-page-btn" class="sb-control-pill px-3 py-2 rounded-xl bg-slate-800 hover:bg-orange-600 text-white text-[11px] font-extrabold">Sayfa →</button>
+                                <div class="flex flex-col gap-1 pt-1 border-t border-slate-700">
+                                    <label for="sb-fs-page-input" class="text-[10px] font-extrabold text-slate-300 text-center">Sayfa No</label>
+                                    <input type="number" id="sb-fs-page-input" min="1" value="1" class="w-20 px-2 py-1.5 rounded-lg bg-slate-800 text-white border border-slate-600 text-xs font-extrabold text-center tabular-nums">
+                                    <button type="button" id="sb-fs-go-page-btn" class="sb-control-pill px-2.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-extrabold">Aç</button>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div id="smartboard-quick-links" class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <button type="button" id="sb-open-mebi-btn" class="rounded-2xl bg-slate-50 border border-slate-200 p-6 text-left hover:border-orange-400 space-y-2">
                             <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-orange-500/10 text-orange-700">EĞİTİM KAYNAKLARI</span>
                             <h3 class="text-base font-black text-slate-900">MEBİ &amp; OGM (YouTube Dahil)</h3>
@@ -770,11 +852,14 @@
         let pendingChatPdfDataUrl = null;
         let pendingProfileAvatarDataUrl = undefined;
         let sbBoardMode = "whiteboard";
-        let sbTool = "smart-pen";
+        let sbTool = "touch";
         let sbColor = "#2563eb";
         let sbBrushSize = 5;
         let sbDrawing = false;
         let sbLastPt = null;
+        let sbPdfSrc = "";
+        let sbPdfName = "";
+        let sbPdfPage = 1;
         let selectedCreateUserRoles = new Set(["Ziyaretçi", "Öğrenci"]);
         let wsSocket = null;
         let wsReconnectTimer = null;
@@ -828,6 +913,9 @@
             pendingChatPdfFile = null;
             pendingChatPdfDataUrl = null;
             pendingProfileAvatarDataUrl = undefined;
+            sbPdfSrc = "";
+            sbPdfName = "";
+            sbPdfPage = 1;
             if (wsReconnectTimer) {
                 clearTimeout(wsReconnectTimer);
                 wsReconnectTimer = null;
@@ -891,7 +979,10 @@
 
         function animateCloseElement(elToClose, onAfterClose = null, backdropEl = null) {
             if (!elToClose) {
-                if (backdropEl) backdropEl.classList.add("hidden");
+                if (backdropEl) {
+                    backdropEl.dataset.closing = "false";
+                    backdropEl.classList.add("hidden");
+                }
                 if (typeof onAfterClose === "function") onAfterClose();
                 return;
             }
@@ -910,7 +1001,10 @@
                 elToClose.classList.remove("is-closing");
                 elToClose.classList.add("origin-zoom-panel");
                 elToClose.dataset.closing = "false";
-                if (backdropEl) backdropEl.classList.add("hidden");
+                if (backdropEl) {
+                    backdropEl.dataset.closing = "false";
+                    backdropEl.classList.add("hidden");
+                }
                 if (typeof onAfterClose === "function") onAfterClose();
             };
 
@@ -1023,6 +1117,29 @@
             return hasSmartboard && !hasOtherPrivileged;
         }
 
+        function syncSmartboardToolsUI() {
+            const toolsStudio = document.getElementById("smartboard-tools-studio");
+            const restrictedBox = document.getElementById("smartboard-restricted-box");
+            const allowed = isSmartboardAccount(currentUser);
+
+            if (toolsStudio) {
+                toolsStudio.classList.toggle("hidden", !allowed);
+            }
+            if (restrictedBox) {
+                restrictedBox.classList.toggle("hidden", allowed);
+            }
+            if (!allowed) {
+                sbPdfSrc = "";
+                sbPdfName = "";
+                sbPdfPage = 1;
+                if (document.fullscreenElement) {
+                    document.exitFullscreen().catch(() => {});
+                }
+            }
+            renderSmartboardSurface();
+            syncSmartboardToolButtons();
+        }
+
         function switchTab(tabKey) {
             if (!tabKey) return;
             if ((tabKey === "admin" || tabKey === "teacher" || tabKey === "profile") && !currentUser) {
@@ -1071,41 +1188,42 @@
             if (tabKey === "admin" && currentUser?.isHighControl) {
                 loadAdminOverview();
             }
+            if (tabKey === "profile" && currentUser) {
+                renderProfileTab();
+            }
             if (typeof lucide !== "undefined") lucide.createIcons();
         }
 
-        async function refreshSessionAndData() {
-            let resolvedUser = null;
-            try {
-                if (hasBackendOrigin()) {
-                    const meRes = await apiFetch("/api/auth/me");
-                    if (meRes.ok) {
-                        const meJson = await parseJsonSafe(meRes);
-                        if (meJson.authenticated && meJson.user) {
-                            resolvedUser = {
-                                ...meJson.user,
-                                displayName: meJson.user.displayName || meJson.user.display_name || meJson.user.username,
-                                roles: Array.isArray(meJson.user.roles) ? meJson.user.roles : ["Ziyaretçi"],
-                                classes: Array.isArray(meJson.user.classes) ? meJson.user.classes : [],
-                                isHighControl: Boolean(meJson.user.isHighControl || (meJson.user.roles || []).some(r => HIGH_CONTROL_ROLES.has(r))),
-                                isTeacherPanel: Boolean(meJson.user.isTeacherPanel || (meJson.user.roles || []).some(r => STAFF_ROLES.has(r)))
-                            };
-                        }
-                    }
-                }
-            } catch (_err) {
-                resolvedUser = null;
+        function resetAuthModalState() {
+            const modal = document.getElementById("auth-modal");
+            const card = document.getElementById("auth-modal-card");
+            const errEl = document.getElementById("login-error-msg");
+            if (errEl) {
+                errEl.textContent = "";
+                errEl.classList.add("hidden");
             }
+            if (card) {
+                card.dataset.closing = "false";
+                card.classList.remove("hidden", "is-closing");
+                card.classList.add("origin-zoom-panel");
+            }
+            if (modal) {
+                modal.dataset.closing = "false";
+                modal.classList.add("hidden");
+            }
+        }
 
-            currentUser = resolvedUser;
-            syncRoleUI();
-            await loadPortalBootstrap();
-            if (currentUser) {
-                connectWebSocket();
-                if (activeTabKey === "chat") await loadChatChannels();
-            } else {
-                syncChatAccessUI();
-            }
+        function openAuthModal(ev = null) {
+            const modal = document.getElementById("auth-modal");
+            const card = document.getElementById("auth-modal-card");
+            if (!modal || !card) return;
+            modal.dataset.closing = "false";
+            card.dataset.closing = "false";
+            card.classList.remove("hidden", "is-closing");
+            document.getElementById("login-error-msg")?.classList.add("hidden");
+            modal.classList.remove("hidden");
+            setZoomOriginFromEvent(card, ev);
+            if (typeof lucide !== "undefined") lucide.createIcons();
         }
 
         function syncRoleUI() {
@@ -1413,14 +1531,51 @@
             }
         }
 
+        function buildPdfPageUrl(baseSrc, pageNum) {
+            if (!baseSrc) return "";
+            const cleanBase = baseSrc.split("#")[0];
+            return `${cleanBase}#page=${Math.max(1, Number(pageNum) || 1)}`;
+        }
+
+        function renderSmartboardSurface() {
+            const boardLayer = document.getElementById("sb-board-layer");
+            const pdfLayer = document.getElementById("sb-pdf-layer");
+            const pdfNavBar = document.getElementById("sb-pdf-nav-bar");
+            const pdfFrame = document.getElementById("sb-pdf-frame");
+            const pageInput = document.getElementById("sb-page-input");
+            const fsPageInput = document.getElementById("sb-fs-page-input");
+            const hasPdf = Boolean(sbPdfSrc);
+
+            if (boardLayer) boardLayer.classList.toggle("hidden", hasPdf);
+            if (pdfLayer) pdfLayer.classList.toggle("hidden", !hasPdf);
+            if (pdfNavBar) {
+                pdfNavBar.classList.toggle("hidden", !hasPdf);
+                pdfNavBar.classList.toggle("flex", hasPdf);
+            }
+            if (hasPdf && pdfFrame) {
+                if (pageInput) pageInput.value = String(sbPdfPage);
+                if (fsPageInput) fsPageInput.value = String(sbPdfPage);
+                pdfFrame.src = buildPdfPageUrl(sbPdfSrc, sbPdfPage);
+            } else if (pdfFrame) {
+                pdfFrame.src = "";
+            }
+        }
+
+        function goToSmartboardPdfPage(targetPage) {
+            if (!sbPdfSrc) return;
+            const parsed = Math.max(1, parseInt(targetPage, 10) || 1);
+            sbPdfPage = parsed;
+            renderSmartboardSurface();
+        }
+
         function applySmartboardBoardMode(mode) {
             sbBoardMode = mode === "chalkboard" ? "chalkboard" : "whiteboard";
-            const frame = document.getElementById("smartboard-canvas-frame");
+            const shell = document.getElementById("smartboard-board-shell");
             const canvas = document.getElementById("smartboard-canvas");
             const picker = document.getElementById("sb-color-picker");
-            if (frame) {
-                frame.classList.toggle("bg-white", sbBoardMode === "whiteboard");
-                frame.classList.toggle("bg-[#14261c]", sbBoardMode === "chalkboard");
+            if (shell && !sbPdfSrc) {
+                shell.classList.toggle("bg-white", sbBoardMode === "whiteboard");
+                shell.classList.toggle("bg-[#14261c]", sbBoardMode === "chalkboard");
             }
             if (canvas) {
                 canvas.style.backgroundColor = sbBoardMode === "chalkboard" ? "#14261c" : "#ffffff";
@@ -1433,29 +1588,32 @@
 
         function syncSmartboardToolButtons() {
             const map = [
-                ["sb-tool-smartpen-btn", sbTool === "smart-pen"],
                 ["sb-tool-pen-btn", sbTool === "pen"],
-                ["sb-tool-eraser-btn", sbTool === "eraser"]
+                ["sb-tool-eraser-btn", sbTool === "eraser"],
+                ["sb-fs-pen-btn", sbTool === "pen"],
+                ["sb-fs-eraser-btn", sbTool === "eraser"],
+                ["sb-fs-touch-btn", sbTool === "touch"]
             ];
             map.forEach(([id, active]) => {
                 const btn = document.getElementById(id);
                 if (!btn) return;
                 btn.classList.toggle("bg-orange-600", active);
+                btn.classList.toggle("bg-emerald-600", id === "sb-fs-touch-btn" && active);
                 btn.classList.toggle("text-white", active);
-                btn.classList.toggle("bg-white", !active);
-                btn.classList.toggle("text-slate-700", !active);
+                btn.classList.toggle("bg-slate-800", id.startsWith("sb-fs-") && !active);
+                btn.classList.toggle("bg-white", !id.startsWith("sb-fs-") && !active);
+                btn.classList.toggle("text-slate-700", !id.startsWith("sb-fs-") && !active);
             });
-        }
-
-        function syncSmartboardToolsUI() {
-            const allowed = isSmartboardAccount(currentUser);
-            const restrictedBox = document.getElementById("smartboard-restricted-box");
-            const studioBox = document.getElementById("smartboard-tools-studio");
-            if (restrictedBox) restrictedBox.classList.toggle("hidden", allowed);
-            if (studioBox) studioBox.classList.toggle("hidden", !allowed);
-            if (allowed) {
-                applySmartboardBoardMode(sbBoardMode);
-                syncSmartboardToolButtons();
+            const canvas = document.getElementById("smartboard-canvas");
+            const boardLayer = document.getElementById("sb-board-layer");
+            const isTouchMode = sbTool === "touch";
+            if (canvas) {
+                canvas.style.touchAction = isTouchMode ? "manipulation" : "none";
+                canvas.style.pointerEvents = isTouchMode ? "none" : "auto";
+                canvas.classList.toggle("cursor-crosshair", !isTouchMode);
+            }
+            if (boardLayer) {
+                boardLayer.style.touchAction = "manipulation";
             }
         }
 
@@ -1483,7 +1641,7 @@
                 } else {
                     ctx.globalCompositeOperation = "source-over";
                     ctx.strokeStyle = sbColor;
-                    ctx.lineWidth = sbTool === "smart-pen" ? sbBrushSize + 2 : sbBrushSize;
+                    ctx.lineWidth = sbBrushSize;
                 }
                 ctx.beginPath();
                 ctx.moveTo(a.x, a.y);
@@ -1493,13 +1651,13 @@
             };
 
             canvas.addEventListener("pointerdown", e => {
-                if (!isSmartboardAccount(currentUser)) return;
+                if (!isSmartboardAccount(currentUser) || sbPdfSrc || sbTool === "touch") return;
                 sbDrawing = true;
                 sbLastPt = pos(e);
             });
 
             canvas.addEventListener("pointermove", e => {
-                if (!sbDrawing || !sbLastPt || !isSmartboardAccount(currentUser)) return;
+                if (!sbDrawing || !sbLastPt || !isSmartboardAccount(currentUser) || sbPdfSrc || sbTool === "touch") return;
                 const next = pos(e);
                 drawLine(sbLastPt, next);
                 sbLastPt = next;
@@ -1514,15 +1672,20 @@
             canvas.addEventListener("pointercancel", stopDraw);
 
             document.getElementById("sb-board-white-btn")?.addEventListener("click", () => {
-                if (isSmartboardAccount(currentUser)) applySmartboardBoardMode("whiteboard");
+                if (!isSmartboardAccount(currentUser)) return;
+                sbPdfSrc = "";
+                sbPdfName = "";
+                sbPdfPage = 1;
+                renderSmartboardSurface();
+                applySmartboardBoardMode("whiteboard");
             });
             document.getElementById("sb-board-black-btn")?.addEventListener("click", () => {
-                if (isSmartboardAccount(currentUser)) applySmartboardBoardMode("chalkboard");
-            });
-            document.getElementById("sb-tool-smartpen-btn")?.addEventListener("click", () => {
                 if (!isSmartboardAccount(currentUser)) return;
-                sbTool = "smart-pen";
-                syncSmartboardToolButtons();
+                sbPdfSrc = "";
+                sbPdfName = "";
+                sbPdfPage = 1;
+                renderSmartboardSurface();
+                applySmartboardBoardMode("chalkboard");
             });
             document.getElementById("sb-tool-pen-btn")?.addEventListener("click", () => {
                 if (!isSmartboardAccount(currentUser)) return;
@@ -1534,15 +1697,25 @@
                 sbTool = "eraser";
                 syncSmartboardToolButtons();
             });
-            document.getElementById("sb-color-picker")?.addEventListener("input", e => {
-                sbColor = e.target.value;
-                if (sbTool === "eraser") {
-                    sbTool = "pen";
-                    syncSmartboardToolButtons();
-                }
+            document.getElementById("sb-fs-touch-btn")?.addEventListener("click", () => {
+                if (!isSmartboardAccount(currentUser)) return;
+                sbTool = "touch";
+                syncSmartboardToolButtons();
+            });
+            document.getElementById("sb-fs-pen-btn")?.addEventListener("click", () => {
+                if (!isSmartboardAccount(currentUser)) return;
+                sbTool = "pen";
+                syncSmartboardToolButtons();
+            });
+            document.getElementById("sb-fs-eraser-btn")?.addEventListener("click", () => {
+                if (!isSmartboardAccount(currentUser)) return;
+                sbTool = "eraser";
+                syncSmartboardToolButtons();
             });
             document.getElementById("sb-size-range")?.addEventListener("input", e => {
                 sbBrushSize = Number(e.target.value) || 5;
+                const valEl = document.getElementById("sb-size-value");
+                if (valEl) valEl.textContent = `${sbBrushSize}px`;
             });
             document.getElementById("sb-clear-board-btn")?.addEventListener("click", () => {
                 if (isSmartboardAccount(currentUser)) ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1562,33 +1735,68 @@
                 const reader = new FileReader();
                 reader.onload = () => {
                     if (typeof reader.result !== "string") return;
+                    sbPdfSrc = reader.result;
+                    sbPdfName = file.name;
+                    sbPdfPage = 1;
                     const titleEl = document.getElementById("sb-pdf-title");
-                    const clearBtn = document.getElementById("sb-clear-pdf-btn");
-                    const viewer = document.getElementById("sb-pdf-viewer-container");
                     if (titleEl) titleEl.textContent = file.name;
-                    if (clearBtn) clearBtn.classList.remove("hidden");
-                    if (viewer) {
-                        viewer.textContent = "";
-                        const iframe = document.createElement("iframe");
-                        iframe.src = reader.result;
-                        iframe.title = file.name;
-                        iframe.className = "w-full h-full min-h-[280px] rounded-lg border border-slate-200";
-                        viewer.appendChild(iframe);
-                    }
-                    showToast("Akıllı tahta PDF yüklendi.");
+                    renderSmartboardSurface();
+                    showToast("PDF tam ekran tahta alanına açıldı.");
                 };
                 reader.readAsDataURL(file);
             });
 
+            document.getElementById("sb-prev-page-btn")?.addEventListener("click", () => {
+                goToSmartboardPdfPage(sbPdfPage - 1);
+            });
+            document.getElementById("sb-next-page-btn")?.addEventListener("click", () => {
+                goToSmartboardPdfPage(sbPdfPage + 1);
+            });
+            document.getElementById("sb-fs-prev-page-btn")?.addEventListener("click", () => {
+                goToSmartboardPdfPage(sbPdfPage - 1);
+            });
+            document.getElementById("sb-fs-next-page-btn")?.addEventListener("click", () => {
+                goToSmartboardPdfPage(sbPdfPage + 1);
+            });
+            document.getElementById("sb-fs-go-page-btn")?.addEventListener("click", () => {
+                const val = document.getElementById("sb-fs-page-input")?.value;
+                goToSmartboardPdfPage(val);
+            });
+            document.getElementById("sb-fs-page-input")?.addEventListener("keydown", e => {
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                    goToSmartboardPdfPage(e.target.value);
+                }
+            });
+
+            document.addEventListener("keydown", e => {
+                if (activeTabKey !== "smartboard" || !sbPdfSrc) return;
+                const tag = document.activeElement?.tagName?.toLowerCase();
+                if (tag === "input" || tag === "textarea") return;
+                if (e.key === "ArrowLeft") {
+                    e.preventDefault();
+                    goToSmartboardPdfPage(sbPdfPage - 1);
+                } else if (e.key === "ArrowRight") {
+                    e.preventDefault();
+                    goToSmartboardPdfPage(sbPdfPage + 1);
+                }
+            });
+
             document.getElementById("sb-clear-pdf-btn")?.addEventListener("click", () => {
-                const titleEl = document.getElementById("sb-pdf-title");
-                const clearBtn = document.getElementById("sb-clear-pdf-btn");
-                const viewer = document.getElementById("sb-pdf-viewer-container");
-                if (titleEl) titleEl.textContent = "Yüklü PDF Yok";
-                if (clearBtn) clearBtn.classList.add("hidden");
-                if (viewer) {
-                    viewer.textContent = "";
-                    viewer.appendChild(el("p", "text-xs text-slate-500", "Yüklenen PDF burada görüntülenir."));
+                sbPdfSrc = "";
+                sbPdfName = "";
+                sbPdfPage = 1;
+                renderSmartboardSurface();
+                applySmartboardBoardMode(sbBoardMode);
+            });
+
+            document.addEventListener("fullscreenchange", () => {
+                const isFs = Boolean(document.fullscreenElement);
+                const stage = document.getElementById("smartboard-stage");
+                const label = document.getElementById("smartboard-fullscreen-label");
+                if (stage) stage.classList.toggle("sb-fullscreen-active", isFs);
+                if (label) {
+                    label.textContent = isFs ? "Tam Ekrandan Çık" : "Tam Ekran";
                 }
             });
         }
@@ -1709,7 +1917,8 @@
             document.getElementById("sb-open-games-btn")?.addEventListener("click", e => switchTab("games", e));
             document.getElementById("smartboard-fullscreen-btn")?.addEventListener("click", async () => {
                 try {
-                    if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+                    const target = document.getElementById("smartboard-stage") || document.documentElement;
+                    if (!document.fullscreenElement) await target.requestFullscreen();
                     else await document.exitFullscreen();
                 } catch (_err) {
                     showToast("Tam ekran modu açılamadı.");
@@ -1725,28 +1934,14 @@
 
             document.getElementById("profile-auth-btn")?.addEventListener("click", e => {
                 if (!currentUser) {
-                    document.getElementById("login-error-msg")?.classList.add("hidden");
-                    const modal = document.getElementById("auth-modal");
-                    const card = document.getElementById("auth-modal-card");
-                    if (modal && card) {
-                        modal.classList.remove("hidden");
-                        setZoomOriginFromEvent(card, e);
-                        if (typeof lucide !== "undefined") lucide.createIcons();
-                    }
+                    openAuthModal(e);
                 } else {
                     switchTab("profile", e);
                 }
             });
 
             document.getElementById("chat-lock-login-btn")?.addEventListener("click", e => {
-                document.getElementById("login-error-msg")?.classList.add("hidden");
-                const modal = document.getElementById("auth-modal");
-                const card = document.getElementById("auth-modal-card");
-                if (modal && card) {
-                    modal.classList.remove("hidden");
-                    setZoomOriginFromEvent(card, e);
-                    if (typeof lucide !== "undefined") lucide.createIcons();
-                }
+                openAuthModal(e);
             });
 
             document.getElementById("close-auth-modal-btn")?.addEventListener("click", () => {
@@ -1795,9 +1990,11 @@
             document.getElementById("login-form")?.addEventListener("submit", async e => {
                 e.preventDefault();
                 const errEl = document.getElementById("login-error-msg");
+                const submitBtn = e.target.querySelector('button[type="submit"]');
                 if (errEl) errEl.classList.add("hidden");
                 const username = document.getElementById("login-username")?.value.trim() || "";
                 const password = document.getElementById("login-password")?.value || "";
+                if (submitBtn) submitBtn.disabled = true;
                 try {
                     const res = await apiFetch("/api/auth/login", {
                         method: "POST",
@@ -1806,9 +2003,27 @@
                     });
                     const data = await parseJsonSafe(res);
                     if (res.ok && data.authenticated) {
-                        animateCloseElement(document.getElementById("auth-modal-card"), null, document.getElementById("auth-modal"));
                         document.getElementById("login-form").reset();
+                        resetAuthModalState();
                         await refreshSessionAndData();
+                        if (data.user) {
+                            currentUser = {
+                                ...data.user,
+                                displayName: data.user.displayName || data.user.display_name || data.user.username,
+                                roles: Array.isArray(data.user.roles) ? data.user.roles : ["Ziyaretçi"],
+                                classes: Array.isArray(data.user.classes) ? data.user.classes : [],
+                                isHighControl: Boolean(data.user.isHighControl || (data.user.roles || []).some(r => HIGH_CONTROL_ROLES.has(r))),
+                                isTeacherPanel: Boolean(data.user.isTeacherPanel || (data.user.roles || []).some(r => STAFF_ROLES.has(r)))
+                            };
+                            syncRoleUI();
+                        }
+                        if (isSmartboardOnlyUser(currentUser)) {
+                            switchTab("smartboard");
+                        } else if (currentUser?.isHighControl) {
+                            switchTab("admin");
+                        } else {
+                            switchTab("home");
+                        }
                         showToast("Oturum açıldı.");
                         return;
                     }
@@ -1821,6 +2036,8 @@
                         errEl.textContent = err?.message || "Sunucuya bağlanılamadı.";
                         errEl.classList.remove("hidden");
                     }
+                } finally {
+                    if (submitBtn) submitBtn.disabled = false;
                 }
             });
 
@@ -1828,6 +2045,7 @@
                 btn.addEventListener("click", async () => {
                     try { await apiFetch("/api/auth/logout", { method: "POST" }); } catch (_e) {}
                     sanitizeClientDataOnLogout();
+                    resetAuthModalState();
                     syncRoleUI();
                     syncChatAccessUI();
                     switchTab("home");
@@ -2036,6 +2254,40 @@
                     showToast("Sunucu bağlantı hatası.");
                 }
             });
+        }
+
+        async function refreshSessionAndData() {
+            let resolvedUser = null;
+            try {
+                if (hasBackendOrigin()) {
+                    const meRes = await apiFetch("/api/auth/me");
+                    if (meRes.ok) {
+                        const meJson = await parseJsonSafe(meRes);
+                        if (meJson.authenticated && meJson.user) {
+                            resolvedUser = {
+                                ...meJson.user,
+                                displayName: meJson.user.displayName || meJson.user.display_name || meJson.user.username,
+                                roles: Array.isArray(meJson.user.roles) ? meJson.user.roles : ["Ziyaretçi"],
+                                classes: Array.isArray(meJson.user.classes) ? meJson.user.classes : [],
+                                isHighControl: Boolean(meJson.user.isHighControl || (meJson.user.roles || []).some(r => HIGH_CONTROL_ROLES.has(r))),
+                                isTeacherPanel: Boolean(meJson.user.isTeacherPanel || (meJson.user.roles || []).some(r => STAFF_ROLES.has(r)))
+                            };
+                        }
+                    }
+                }
+            } catch (_err) {
+                resolvedUser = null;
+            }
+
+            currentUser = resolvedUser;
+            syncRoleUI();
+            await loadPortalBootstrap();
+            if (currentUser) {
+                connectWebSocket();
+                if (activeTabKey === "chat") await loadChatChannels();
+            } else {
+                syncChatAccessUI();
+            }
         }
 
         async function initPortal() {
