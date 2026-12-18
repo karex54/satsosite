@@ -131,11 +131,6 @@
         .sb-touch-zoomable {
             touch-action: manipulation;
         }
-        #smartboard-stage:fullscreen #smartboard-board-shell {
-            flex: 1;
-            min-height: 0;
-            height: 100%;
-        }
 
         /* Karanlık Tema Kuralları */
         html.dark-theme body { background-color: #090d16; color: #f1f5f9; }
@@ -386,6 +381,10 @@
                                     </div>
                                     <span id="active-chat-channel-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-orange-500/10 text-orange-700 shrink-0">-</span>
                                 </div>
+                                <div id="chat-loading-banner" class="hidden items-center gap-2 px-3.5 py-2.5 rounded-xl bg-orange-50 border border-orange-200 text-xs font-extrabold text-orange-700">
+                                    <i data-lucide="loader-2" class="w-4 h-4 animate-spin shrink-0"></i>
+                                    <span id="chat-loading-text">Mesajlar yükleniyor...</span>
+                                </div>
                                 <div id="chat-messages-box" class="space-y-2.5 max-h-[300px] overflow-y-auto pr-1"></div>
                             </div>
 
@@ -431,9 +430,9 @@
                                     </div>
 
                                     <input type="text" id="chat-message-input" maxlength="1000" placeholder="Kanala mesaj yazın..." class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs">
-                                    <button type="submit" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-orange-600 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 transition-colors">
+                                    <button type="submit" id="chat-send-btn" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-orange-600 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 transition-colors">
                                         <i data-lucide="send" class="w-3.5 h-3.5 text-orange-400"></i>
-                                        <span>Gönder</span>
+                                        <span id="chat-send-label">Gönder</span>
                                     </button>
                                 </form>
                             </div>
@@ -646,12 +645,15 @@
                             <input type="text" id="admin-new-displayname" placeholder="Görünen Ad (Opsiyonel)" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs">
                             <input type="text" id="admin-new-bio" placeholder="Kısa Not / Açıklama (Opsiyonel)" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs">
                         </div>
-                        <div id="admin-new-roles-box" class="flex flex-wrap gap-1.5 pt-1"></div>
+                        <div id="admin-new-roles-box" class="space-y-2.5 pt-1"></div>
                         <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-orange-600 text-white text-xs font-extrabold transition-colors">Kullanıcıyı Kaydet</button>
                     </form>
 
                     <div class="rounded-2xl bg-slate-50 border border-slate-200 p-5 space-y-3">
-                        <h3 class="text-sm font-black text-slate-900">Kayıtlı Kullanıcılar, Roller ve Sınıflar</h3>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="text-sm font-black text-slate-900">Kayıtlı Kullanıcılar, Rütbe Düzenleme &amp; Hesap Bilgileri</h3>
+                            <span class="text-[11px] text-slate-500">Kullanıcı adına veya "Profili Gör" butonuna tıklayarak profilini inceleyebilirsiniz.</span>
+                        </div>
                         <div id="admin-users-list" class="space-y-2.5"></div>
                     </div>
 
@@ -686,6 +688,11 @@
             <!-- 7c. PROFİLİM -->
             <section id="tab-profile" class="hidden tab-panel space-y-5">
                 <div class="rounded-2xl bg-white border border-slate-200/80 p-6 space-y-6">
+                    <div id="profile-loading-banner" class="hidden items-center gap-2 px-3.5 py-2.5 rounded-xl bg-orange-50 border border-orange-200 text-xs font-extrabold text-orange-700">
+                        <i data-lucide="loader-2" class="w-4 h-4 animate-spin shrink-0"></i>
+                        <span id="profile-loading-text">Profiliniz yükleniyor...</span>
+                    </div>
+
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-100 pb-5">
                         <div class="flex items-center gap-4">
                             <img id="profile-avatar-img" src="https://placehold.co/120x120/0f172a/fb923c?text=U" alt="Profil Fotoğrafı" class="w-20 h-20 rounded-2xl object-cover border-2 border-slate-200 bg-slate-900">
@@ -716,9 +723,21 @@
                             <textarea id="profile-edit-bio" rows="3" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs"></textarea>
                         </div>
                         <div class="md:col-span-2 flex justify-end">
-                            <button type="submit" class="px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold">Profili Kaydet</button>
+                            <button type="submit" id="profile-save-btn" class="px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold">Profili Kaydet</button>
                         </div>
                     </form>
+
+                    <!-- Diğer Kullanıcı Profillerini Görüntüleme Alanı -->
+                    <div class="pt-4 border-t border-slate-200 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-sm font-black text-slate-900">Diğer Kullanıcı Profilleri</h3>
+                                <p class="text-xs text-slate-500">Okuldaki kullanıcıların profillerini ve rollerini inceleyin.</p>
+                            </div>
+                            <input type="text" id="directory-search-input" placeholder="İsim, kullanıcı adı veya rol ara..." class="w-full sm:w-64 px-3.5 py-2 rounded-xl border border-slate-200 text-xs">
+                        </div>
+                        <div id="user-directory-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                    </div>
                 </div>
             </section>
         </main>
@@ -760,7 +779,7 @@
                     <input type="password" id="login-password" required placeholder="Parolanız" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs">
                 </div>
                 <p id="login-error-msg" class="hidden text-xs font-bold text-rose-600"></p>
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-orange-600 text-white text-xs font-extrabold transition-colors">Giriş Yap</button>
+                <button type="submit" id="login-submit-btn" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-orange-600 text-white text-xs font-extrabold transition-colors">Giriş Yap</button>
             </form>
         </div>
     </div>
@@ -791,6 +810,67 @@
         </div>
     </div>
 
+    <!-- Kullanıcı Profil Görüntüleme Modalı -->
+    <div id="user-profile-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div id="user-profile-modal-card" class="origin-zoom-panel w-full max-w-lg rounded-2xl bg-white border border-slate-200 p-6 shadow-xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-base font-black text-slate-900">Kullanıcı Profili</h3>
+                <button type="button" id="close-user-profile-modal-btn" class="p-1.5 rounded-xl hover:bg-orange-50 hover:text-orange-600 text-slate-500 transition-colors">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div id="user-profile-modal-body" class="space-y-4 text-xs"></div>
+        </div>
+    </div>
+
+    <!-- Admin Rütbe & Hesap Düzenleme Modalı -->
+    <div id="admin-edit-user-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div id="admin-edit-user-modal-card" class="origin-zoom-panel w-full max-w-2xl rounded-2xl bg-white border border-slate-200 p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <h3 id="admin-edit-user-title" class="text-base font-black text-slate-900">Kullanıcı &amp; Rütbe Düzenle</h3>
+                    <p id="admin-edit-user-sub" class="text-[11px] text-slate-500">Kullanıcı adı, şifre ve kategorize rütbeler</p>
+                </div>
+                <button type="button" id="close-admin-edit-user-btn" class="p-1.5 rounded-xl hover:bg-orange-50 hover:text-orange-600 text-slate-500 transition-colors">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form id="admin-edit-user-form" class="space-y-4 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">Kullanıcı Adı</label>
+                        <input type="text" id="admin-edit-username" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">Yeni Şifre (Boş bırakılırsa değişmez)</label>
+                        <input type="password" id="admin-edit-password" placeholder="Yeni şifre (min 6 karakter)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">Görünen Ad</label>
+                        <input type="text" id="admin-edit-displayname" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">Sınıf / Alan</label>
+                        <select id="admin-edit-class" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold">
+                            <option value="">Sınıf / Alan Seçin</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="block text-[11px] font-extrabold text-slate-800">Rütbeleri Düzenle (Kategoriler)</label>
+                    <div id="admin-edit-roles-box" class="space-y-2.5"></div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" id="cancel-admin-edit-user-btn" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold">İptal</button>
+                    <button type="submit" id="save-admin-edit-user-btn" class="px-5 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold">Değişiklikleri Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Bildirim Kutusu -->
     <div id="toast-box" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-2xl bg-slate-900 text-white border border-orange-500/40 shadow-lg text-xs font-bold">
         <span id="toast-message">İşlem tamamlandı.</span>
@@ -803,15 +883,40 @@
         const TAB_ORDER = ["home", "games", "chat", "mebi-ogm", "smartboard", "teacher", "profile", "admin"];
         let activeTabKey = "home";
 
-        const ASSIGNABLE_ROLES = [
-            "9-A AMP", "9-B AMP", "9-A ATP", "9-B ATP", "9-A END",
-            "10-A", "10-B", "10-C", "10-D", "11-A", "11-B", "11-C", "11-D", "12-A", "12-B", "12-C", "12-D",
-            "Akıllı Tahta",
-            "Elektrikli Araçlar", "Elektro Mekanik Araçlar", "YKS Grup", "Stajyer Öğrenci",
-            "Eşit Ağırlık", "Sayısal", "Sınıf Başkanı",
-            "Meslek Ö.", "Kültür Ö.", "Psikolojik Rehber (PDR)", "Müdür", "Müdür Yardımcısı",
-            "Admin", "Manager", "Helper", "Developer"
+        const ROLE_CATEGORIES = [
+            {
+                key: "classes",
+                label: "Sınıflar",
+                roles: [
+                    "9-A AMP", "9-B AMP", "9-A ATP", "9-B ATP", "9-A END",
+                    "10-A", "10-B", "10-C", "10-D", "11-A", "11-B", "11-C", "11-D", "12-A", "12-B", "12-C", "12-D"
+                ]
+            },
+            {
+                key: "students",
+                label: "Öğrenci Rolleri",
+                roles: [
+                    "Öğrenci", "Elektrikli Araçlar", "Elektro Mekanik Araçlar", "YKS Grup", "Stajyer Öğrenci",
+                    "Eşit Ağırlık", "Sayısal", "Sınıf Başkanı", "Ziyaretçi"
+                ]
+            },
+            {
+                key: "teachers",
+                label: "Öğretmen Rolleri",
+                roles: [
+                    "Meslek Ö.", "Kültür Ö.", "Psikolojik Rehber (PDR)", "Müdür", "Müdür Yardımcısı", "Akıllı Tahta"
+                ]
+            },
+            {
+                key: "highControl",
+                label: "High Control Roles",
+                roles: [
+                    "Admin", "Manager", "Helper", "Developer"
+                ]
+            }
         ];
+
+        const ASSIGNABLE_ROLES = ROLE_CATEGORIES.flatMap(cat => cat.roles);
 
         const HIGH_CONTROL_ROLES = new Set(["Admin", "Developer", "Manager"]);
         const STAFF_ROLES = new Set(["Meslek Ö.", "Kültür Ö.", "Psikolojik Rehber (PDR)", "Müdür", "Müdür Yardımcısı"]);
@@ -844,6 +949,7 @@
         let currentUser = null;
         let portalData = { announcements: [], workshops: [] };
         let adminOverview = { users: [], classes: [], roles: [], auditLogs: [] };
+        let directoryUsers = [];
         let accessibleChannels = [];
         let activeChannelId = null;
         let pendingChatPhotoDataUrl = null;
@@ -851,6 +957,8 @@
         let pendingChatPdfFile = null;
         let pendingChatPdfDataUrl = null;
         let pendingProfileAvatarDataUrl = undefined;
+        let editingAdminUserId = null;
+        let selectedEditUserRoles = new Set();
         let sbBoardMode = "whiteboard";
         let sbTool = "touch";
         let sbColor = "#2563eb";
@@ -863,6 +971,37 @@
         let selectedCreateUserRoles = new Set(["Ziyaretçi", "Öğrenci"]);
         let wsSocket = null;
         let wsReconnectTimer = null;
+
+        function setChatLoading(active, text = "Mesajlar yükleniyor...") {
+            const banner = document.getElementById("chat-loading-banner");
+            const label = document.getElementById("chat-loading-text");
+            if (!banner || !label) return;
+            label.textContent = text;
+            banner.classList.toggle("hidden", !active);
+            banner.classList.toggle("flex", active);
+            if (active && typeof lucide !== "undefined") lucide.createIcons();
+        }
+
+        function setChatSendingState(sending) {
+            const btn = document.getElementById("chat-send-btn");
+            const label = document.getElementById("chat-send-label");
+            const input = document.getElementById("chat-message-input");
+            if (btn) btn.disabled = sending;
+            if (input) input.disabled = sending;
+            if (label) label.textContent = sending ? "Gönderiliyor..." : "Gönder";
+            if (sending) setChatLoading(true, "Mesaj gönderiliyor...");
+            else setChatLoading(false);
+        }
+
+        function setProfileLoading(active, text = "Profiliniz yükleniyor...") {
+            const banner = document.getElementById("profile-loading-banner");
+            const label = document.getElementById("profile-loading-text");
+            if (!banner || !label) return;
+            label.textContent = text;
+            banner.classList.toggle("hidden", !active);
+            banner.classList.toggle("flex", active);
+            if (active && typeof lucide !== "undefined") lucide.createIcons();
+        }
 
         function getCsrfToken() {
             try {
@@ -906,6 +1045,7 @@
             currentUser = null;
             portalData = { announcements: [], workshops: [] };
             adminOverview = { users: [], classes: [], roles: [], auditLogs: [] };
+            directoryUsers = [];
             accessibleChannels = [];
             activeChannelId = null;
             pendingChatPhotoDataUrl = null;
@@ -916,6 +1056,8 @@
             sbPdfSrc = "";
             sbPdfName = "";
             sbPdfPage = 1;
+            setChatLoading(false);
+            setProfileLoading(false);
             if (wsReconnectTimer) {
                 clearTimeout(wsReconnectTimer);
                 wsReconnectTimer = null;
@@ -1099,6 +1241,57 @@
             if (typeof lucide !== "undefined") lucide.createIcons();
         }
 
+        function openUserProfileModal(profileObj, ev = null) {
+            const modal = document.getElementById("user-profile-modal");
+            const card = document.getElementById("user-profile-modal-card");
+            const body = document.getElementById("user-profile-modal-body");
+            if (!modal || !card || !body || !profileObj) return;
+
+            const dName = profileObj.display_name || profileObj.displayName || profileObj.full_name || profileObj.username || "Kullanıcı";
+            const uname = profileObj.username || "kullanici";
+            const roles = Array.isArray(profileObj.roles) ? profileObj.roles : [];
+            const clsName = profileObj.class_name || (Array.isArray(profileObj.classes) ? profileObj.classes.join(", ") : "") || "Atanmamış";
+            const bioText = profileObj.bio || "Hakkında bilgisi eklenmemiş.";
+            const avatarSrc = profileObj.avatar_url || profileObj.avatarUrl || "https://placehold.co/120x120/0f172a/fb923c?text=U";
+
+            body.textContent = "";
+            const headerRow = el("div", "flex items-center gap-3.5");
+            const img = document.createElement("img");
+            img.src = avatarSrc;
+            img.alt = dName;
+            img.className = "w-16 h-16 rounded-2xl object-cover border border-slate-200 bg-slate-900 shrink-0";
+            headerRow.appendChild(img);
+
+            const infoCol = el("div", "space-y-1 min-w-0");
+            infoCol.appendChild(el("h4", "text-base font-black text-slate-900 truncate", dName));
+            infoCol.appendChild(el("p", "text-[11px] font-semibold text-slate-500", `@${uname} • Sınıf: ${clsName}`));
+            headerRow.appendChild(infoCol);
+            body.appendChild(headerRow);
+
+            const rolesWrap = el("div", "space-y-1.5");
+            rolesWrap.appendChild(el("p", "text-[11px] font-extrabold text-slate-700", "Rütbeleri & Rolleri"));
+            const badgeBox = el("div", "flex flex-wrap gap-1.5");
+            if (roles.length) {
+                roles.forEach(r => badgeBox.appendChild(el("span", "px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-orange-500/10 text-orange-700 border border-orange-500/20", r)));
+            } else {
+                badgeBox.appendChild(el("span", "text-[11px] text-slate-500", "Rol atanmamış"));
+            }
+            rolesWrap.appendChild(badgeBox);
+            body.appendChild(rolesWrap);
+
+            const bioBox = el("div", "rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1");
+            bioBox.appendChild(el("p", "text-[10px] font-extrabold uppercase tracking-wider text-slate-400", "Hakkında"));
+            bioBox.appendChild(el("p", "text-xs text-slate-700 leading-relaxed", bioText));
+            body.appendChild(bioBox);
+
+            modal.dataset.closing = "false";
+            card.dataset.closing = "false";
+            card.classList.remove("hidden", "is-closing");
+            modal.classList.remove("hidden");
+            setZoomOriginFromEvent(card, ev);
+            if (typeof lucide !== "undefined") lucide.createIcons();
+        }
+
         function isSmartboardAccount(user) {
             if (!user) return false;
             const roles = Array.isArray(user.roles) ? user.roles : [];
@@ -1189,7 +1382,7 @@
                 loadAdminOverview();
             }
             if (tabKey === "profile" && currentUser) {
-                renderProfileTab();
+                loadProfileAndDirectory();
             }
             if (typeof lucide !== "undefined") lucide.createIcons();
         }
@@ -1338,6 +1531,7 @@
                 if (uiEl) { uiEl.classList.add("hidden"); uiEl.classList.remove("grid"); }
                 if (countEl) { countEl.classList.add("hidden"); countEl.textContent = "0 Kanal"; }
                 toggleChatUploadPopover(false);
+                setChatLoading(false);
                 return false;
             }
             if (lockEl) lockEl.classList.add("hidden");
@@ -1353,6 +1547,7 @@
             listEl.textContent = "";
             if (!syncChatAccessUI()) return;
 
+            setChatLoading(true, "Kanallar ve mesajlar yükleniyor...");
             try {
                 const res = await apiFetch("/api/chat/channels");
                 if (!res.ok) {
@@ -1384,12 +1579,19 @@
                 await selectChatChannel(activeChannelId);
             } catch (_err) {
                 listEl.appendChild(el("div", "rounded-xl bg-rose-50 border border-rose-200 p-4 text-xs text-rose-700", "Sohbet kanalları yüklenirken hata oluştu."));
+            } finally {
+                setChatLoading(false);
             }
         }
 
         async function selectChatChannel(channelId) {
             if (!currentUser) return syncChatAccessUI();
             activeChannelId = channelId;
+            document.querySelectorAll("#chat-channels-list button").forEach((btn, idx) => {
+                const ch = accessibleChannels[idx];
+                const isSelected = ch && String(ch.id) === String(channelId);
+                btn.className = `w-full text-left px-3.5 py-2.5 rounded-xl border text-xs font-extrabold transition-colors ${isSelected ? "bg-slate-900 text-white border-slate-900 hover:bg-orange-600" : "bg-slate-50 hover:bg-orange-50 hover:text-orange-600 text-slate-800 border-slate-200"}`;
+            });
             const ch = accessibleChannels.find(c => String(c.id) === String(channelId));
             const titleEl = document.getElementById("active-chat-channel-title");
             const permsEl = document.getElementById("active-chat-channel-perms");
@@ -1404,6 +1606,7 @@
 
             const box = document.getElementById("chat-messages-box");
             if (box) box.textContent = "";
+            setChatLoading(true, "Mesajlar yükleniyor...");
             try {
                 const res = await apiFetch(`/api/chat/messages?channelId=${encodeURIComponent(channelId)}`);
                 if (res.ok) {
@@ -1415,7 +1618,11 @@
                         msgs.forEach(appendMessageNode);
                     }
                 }
-            } catch (_err) {}
+            } catch (_err) {
+                if (box) box.appendChild(el("p", "text-xs text-rose-600", "Mesajlar yüklenemedi."));
+            } finally {
+                setChatLoading(false);
+            }
         }
 
         function appendMessageNode(m) {
@@ -1528,6 +1735,105 @@
             if (badges) {
                 badges.textContent = "";
                 (currentUser.roles || ["Ziyaretçi"]).forEach(r => badges.appendChild(el("span", "px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-orange-500/10 text-orange-700 border border-orange-500/20", r)));
+            }
+        }
+
+        function renderUserDirectory() {
+            const list = document.getElementById("user-directory-list");
+            if (!list) return;
+            const q = (document.getElementById("directory-search-input")?.value || "").trim().toLowerCase();
+            list.textContent = "";
+
+            const candidates = directoryUsers.length
+                ? directoryUsers
+                : (currentUser ? [{
+                    id: currentUser.id,
+                    username: currentUser.username,
+                    display_name: currentUser.displayName || currentUser.username,
+                    class_name: (currentUser.classes || [])[0] || "",
+                    roles: currentUser.roles || [],
+                    bio: currentUser.bio || "",
+                    avatar_url: currentUser.avatar_url || currentUser.avatarUrl || null
+                }] : []);
+
+            const filtered = candidates.filter(u => {
+                if (!q) return true;
+                const hay = `${u.display_name || ""} ${u.username || ""} ${(u.roles || []).join(" ")} ${u.class_name || ""}`.toLowerCase();
+                return hay.includes(q);
+            });
+
+            if (!filtered.length) {
+                list.appendChild(el("p", "text-xs text-slate-500 sm:col-span-2 lg:col-span-3", "Eşleşen kullanıcı profili bulunamadı."));
+                return;
+            }
+
+            filtered.forEach(u => {
+                const card = el("div", "rounded-2xl bg-slate-50 border border-slate-200 p-3.5 flex flex-col justify-between gap-3");
+                const top = el("div", "flex items-center gap-3 min-w-0");
+                const img = document.createElement("img");
+                img.src = u.avatar_url || "https://placehold.co/96x96/0f172a/fb923c?text=U";
+                img.alt = u.display_name || u.username;
+                img.className = "w-11 h-11 rounded-xl object-cover border border-slate-200 bg-slate-900 shrink-0";
+                top.appendChild(img);
+
+                const meta = el("div", "min-w-0");
+                meta.appendChild(el("p", "text-xs font-black text-slate-900 truncate", u.display_name || u.username));
+                meta.appendChild(el("p", "text-[10px] font-semibold text-slate-500 truncate", `@${u.username}`));
+                top.appendChild(meta);
+                card.appendChild(top);
+
+                const roleLine = el("div", "flex flex-wrap gap-1");
+                const roles = Array.isArray(u.roles) ? u.roles : [];
+                if (roles.length) {
+                    roles.slice(0, 4).forEach(r => roleLine.appendChild(el("span", "px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-500/10 text-orange-700", r)));
+                    if (roles.length > 4) {
+                        roleLine.appendChild(el("span", "px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700", `+${roles.length - 4}`));
+                    }
+                } else {
+                    roleLine.appendChild(el("span", "text-[10px] text-slate-400", "Rol yok"));
+                }
+                card.appendChild(roleLine);
+
+                const btn = el("button", "w-full py-1.5 rounded-xl bg-white hover:bg-orange-600 hover:text-white text-slate-800 border border-slate-200 text-[11px] font-extrabold transition-colors", "Profili Görüntüle");
+                btn.type = "button";
+                btn.addEventListener("click", e => openUserProfileModal(u, e));
+                card.appendChild(btn);
+
+                list.appendChild(card);
+            });
+        }
+
+        async function loadProfileAndDirectory() {
+            if (!currentUser) return;
+            renderProfileTab();
+            renderUserDirectory();
+            if (!hasBackendOrigin()) return;
+
+            setProfileLoading(true, "Profiliniz yükleniyor...");
+            try {
+                const meRes = await apiFetch("/api/auth/me");
+                if (meRes.ok) {
+                    const meJson = await parseJsonSafe(meRes);
+                    if (meJson.authenticated && meJson.user) {
+                        currentUser = {
+                            ...currentUser,
+                            ...meJson.user,
+                            displayName: meJson.user.displayName || meJson.user.display_name || meJson.user.username
+                        };
+                        renderProfileTab();
+                    }
+                }
+                const dirRes = await apiFetch("/api/users/directory");
+                if (dirRes.ok) {
+                    const dirJson = await parseJsonSafe(dirRes);
+                    if (Array.isArray(dirJson.users)) {
+                        directoryUsers = dirJson.users;
+                        renderUserDirectory();
+                    }
+                }
+            } catch (_e) {
+            } finally {
+                setProfileLoading(false);
             }
         }
 
@@ -1801,25 +2107,93 @@
             });
         }
 
-        function renderCreateUserRolePicker() {
-            const box = document.getElementById("admin-new-roles-box");
+        function renderCategorizedRoleSelector(containerId, activeSet, onToggleRole) {
+            const box = document.getElementById(containerId);
             if (!box) return;
             box.textContent = "";
-            ASSIGNABLE_ROLES.forEach(roleName => {
-                const active = selectedCreateUserRoles.has(roleName);
-                const btn = el(
-                    "button",
-                    `px-2.5 py-1 rounded-full text-[10px] font-extrabold border transition-colors ${active ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-700 border-slate-200 hover:border-orange-300 hover:text-orange-600"}`,
-                    roleName
-                );
-                btn.type = "button";
-                btn.addEventListener("click", () => {
-                    if (selectedCreateUserRoles.has(roleName)) selectedCreateUserRoles.delete(roleName);
-                    else selectedCreateUserRoles.add(roleName);
-                    renderCreateUserRolePicker();
+
+            ROLE_CATEGORIES.forEach(cat => {
+                const group = el("div", "rounded-xl bg-white border border-slate-200 p-2.5 space-y-1.5");
+                const head = el("div", "flex items-center justify-between");
+                head.appendChild(el("span", "text-[10px] font-extrabold uppercase tracking-wider text-orange-700", cat.label));
+                head.appendChild(el("span", "text-[10px] font-semibold text-slate-400", `${cat.roles.length} rütbe`));
+                group.appendChild(head);
+
+                const chips = el("div", "flex flex-wrap gap-1.5");
+                cat.roles.forEach(roleName => {
+                    const active = activeSet.has(roleName);
+                    const btn = el(
+                        "button",
+                        `px-2.5 py-1 rounded-full text-[10px] font-extrabold border transition-colors ${active ? "bg-slate-900 text-white border-slate-900" : "bg-slate-50 text-slate-700 border-slate-200 hover:border-orange-300 hover:text-orange-600"}`,
+                        roleName
+                    );
+                    btn.type = "button";
+                    btn.addEventListener("click", () => onToggleRole(roleName));
+                    chips.appendChild(btn);
                 });
-                box.appendChild(btn);
+                group.appendChild(chips);
+                box.appendChild(group);
             });
+        }
+
+        function renderCreateUserRolePicker() {
+            renderCategorizedRoleSelector("admin-new-roles-box", selectedCreateUserRoles, roleName => {
+                if (selectedCreateUserRoles.has(roleName)) selectedCreateUserRoles.delete(roleName);
+                else selectedCreateUserRoles.add(roleName);
+                renderCreateUserRolePicker();
+            });
+        }
+
+        function openAdminEditUserModal(userObj, ev = null) {
+            if (!userObj) return;
+            editingAdminUserId = userObj.id;
+            selectedEditUserRoles = new Set(Array.isArray(userObj.roles) ? userObj.roles : []);
+
+            const modal = document.getElementById("admin-edit-user-modal");
+            const card = document.getElementById("admin-edit-user-modal-card");
+            const titleEl = document.getElementById("admin-edit-user-title");
+            const subEl = document.getElementById("admin-edit-user-sub");
+            const uInput = document.getElementById("admin-edit-username");
+            const pInput = document.getElementById("admin-edit-password");
+            const dInput = document.getElementById("admin-edit-displayname");
+            const cSelect = document.getElementById("admin-edit-class");
+
+            if (titleEl) titleEl.textContent = `Rütbe & Hesap Düzenle: ${userObj.display_name || userObj.username}`;
+            if (subEl) subEl.textContent = `@${userObj.username} • ID: ${userObj.id}`;
+            if (uInput) uInput.value = userObj.username || "";
+            if (pInput) pInput.value = "";
+            if (dInput) dInput.value = userObj.display_name || userObj.username || "";
+
+            if (cSelect) {
+                cSelect.textContent = "";
+                cSelect.appendChild(new Option("Sınıf / Alan Seçin", ""));
+                (adminOverview.classes || []).forEach(c => {
+                    const opt = new Option(c.name, c.name);
+                    if (userObj.class_name === c.name) opt.selected = true;
+                    cSelect.appendChild(opt);
+                });
+            }
+
+            renderCategorizedRoleSelector("admin-edit-roles-box", selectedEditUserRoles, roleName => {
+                if (selectedEditUserRoles.has(roleName)) selectedEditUserRoles.delete(roleName);
+                else selectedEditUserRoles.add(roleName);
+                openAdminEditUserModal({
+                    ...userObj,
+                    username: uInput?.value || userObj.username,
+                    display_name: dInput?.value || userObj.display_name,
+                    class_name: cSelect?.value || userObj.class_name,
+                    roles: Array.from(selectedEditUserRoles)
+                }, null);
+            });
+
+            if (modal && card) {
+                modal.dataset.closing = "false";
+                card.dataset.closing = "false";
+                card.classList.remove("hidden", "is-closing");
+                modal.classList.remove("hidden");
+                if (ev) setZoomOriginFromEvent(card, ev);
+                if (typeof lucide !== "undefined") lucide.createIcons();
+            }
         }
 
         async function loadAdminOverview() {
@@ -1834,6 +2208,8 @@
                     roles: Array.isArray(data.roles) ? data.roles : [],
                     auditLogs: Array.isArray(data.auditLogs) ? data.auditLogs : []
                 };
+                directoryUsers = adminOverview.users;
+                renderUserDirectory();
                 const classSelect = document.getElementById("admin-new-class");
                 if (classSelect) {
                     classSelect.textContent = "";
@@ -1855,9 +2231,24 @@
                 return;
             }
             adminOverview.users.forEach(u => {
-                const row = el("div", "p-3 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-2 text-xs");
-                row.appendChild(el("span", "font-bold text-slate-900", `${u.display_name || u.username} (@${u.username})`));
-                row.appendChild(el("span", "text-[11px] text-slate-500", (u.roles || []).join(", ")));
+                const row = el("div", "p-3 rounded-xl bg-white border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs");
+                const left = el("div", "space-y-1 min-w-0");
+                left.appendChild(el("p", "font-bold text-slate-900 truncate", `${u.display_name || u.username} (@${u.username})`));
+                left.appendChild(el("p", "text-[11px] text-slate-500", `Rütbeler: ${(u.roles || []).join(", ") || "Yok"}`));
+                row.appendChild(left);
+
+                const actions = el("div", "flex items-center gap-2 shrink-0");
+                const viewBtn = el("button", "px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-extrabold", "Profili Gör");
+                viewBtn.type = "button";
+                viewBtn.addEventListener("click", e => openUserProfileModal(u, e));
+                actions.appendChild(viewBtn);
+
+                const editBtn = el("button", "px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-orange-600 text-white text-[11px] font-extrabold transition-colors", "Rütbe & Hesap Düzenle");
+                editBtn.type = "button";
+                editBtn.addEventListener("click", e => openAdminEditUserModal(u, e));
+                actions.appendChild(editBtn);
+
+                row.appendChild(actions);
                 list.appendChild(row);
             });
         }
@@ -1915,6 +2306,7 @@
             document.getElementById("teacher-open-mebi-btn")?.addEventListener("click", e => switchTab("mebi-ogm", e));
             document.getElementById("sb-open-mebi-btn")?.addEventListener("click", e => switchTab("mebi-ogm", e));
             document.getElementById("sb-open-games-btn")?.addEventListener("click", e => switchTab("games", e));
+            document.getElementById("directory-search-input")?.addEventListener("input", renderUserDirectory);
             document.getElementById("smartboard-fullscreen-btn")?.addEventListener("click", async () => {
                 try {
                     const target = document.getElementById("smartboard-stage") || document.documentElement;
@@ -1974,6 +2366,63 @@
                 }
             });
 
+            document.getElementById("close-user-profile-modal-btn")?.addEventListener("click", () => {
+                animateCloseElement(document.getElementById("user-profile-modal-card"), null, document.getElementById("user-profile-modal"));
+            });
+            document.getElementById("user-profile-modal")?.addEventListener("click", e => {
+                if (e.target.id === "user-profile-modal") {
+                    animateCloseElement(document.getElementById("user-profile-modal-card"), null, document.getElementById("user-profile-modal"));
+                }
+            });
+
+            const closeAdminEditModal = () => {
+                editingAdminUserId = null;
+                animateCloseElement(document.getElementById("admin-edit-user-modal-card"), null, document.getElementById("admin-edit-user-modal"));
+            };
+            document.getElementById("close-admin-edit-user-btn")?.addEventListener("click", closeAdminEditModal);
+            document.getElementById("cancel-admin-edit-user-btn")?.addEventListener("click", closeAdminEditModal);
+            document.getElementById("admin-edit-user-modal")?.addEventListener("click", e => {
+                if (e.target.id === "admin-edit-user-modal") closeAdminEditModal();
+            });
+
+            document.getElementById("admin-edit-user-form")?.addEventListener("submit", async e => {
+                e.preventDefault();
+                if (!currentUser?.isHighControl || !editingAdminUserId) return;
+                const username = document.getElementById("admin-edit-username")?.value.trim() || "";
+                const password = document.getElementById("admin-edit-password")?.value || "";
+                const displayName = document.getElementById("admin-edit-displayname")?.value.trim() || "";
+                const className = document.getElementById("admin-edit-class")?.value || "";
+                const roles = Array.from(selectedEditUserRoles);
+                const saveBtn = document.getElementById("save-admin-edit-user-btn");
+                if (saveBtn) saveBtn.disabled = true;
+
+                try {
+                    const res = await apiFetch(`/api/admin/users/${encodeURIComponent(editingAdminUserId)}`, {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            username,
+                            password: password || undefined,
+                            displayName,
+                            className,
+                            roles
+                        })
+                    });
+                    const data = await parseJsonSafe(res);
+                    if (res.ok) {
+                        closeAdminEditModal();
+                        await loadAdminOverview();
+                        showToast("Kullanıcı bilgileri ve rütbeleri güncellendi.");
+                    } else {
+                        showToast(data.error || "Kullanıcı güncellenemedi.");
+                    }
+                } catch (_err) {
+                    showToast("Sunucu bağlantı hatası.");
+                } finally {
+                    if (saveBtn) saveBtn.disabled = false;
+                }
+            });
+
             document.getElementById("chat-file-upload-btn")?.addEventListener("click", e => {
                 e.stopPropagation();
                 if (!currentUser) return showToast("Dosya yüklemek için giriş yapın.");
@@ -1990,11 +2439,14 @@
             document.getElementById("login-form")?.addEventListener("submit", async e => {
                 e.preventDefault();
                 const errEl = document.getElementById("login-error-msg");
-                const submitBtn = e.target.querySelector('button[type="submit"]');
+                const submitBtn = document.getElementById("login-submit-btn");
                 if (errEl) errEl.classList.add("hidden");
                 const username = document.getElementById("login-username")?.value.trim() || "";
                 const password = document.getElementById("login-password")?.value || "";
-                if (submitBtn) submitBtn.disabled = true;
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.textContent = "Giriş yapılıyor...";
+                }
                 try {
                     const res = await apiFetch("/api/auth/login", {
                         method: "POST",
@@ -2037,7 +2489,10 @@
                         errEl.classList.remove("hidden");
                     }
                 } finally {
-                    if (submitBtn) submitBtn.disabled = false;
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        submitBtn.textContent = "Giriş Yap";
+                    }
                 }
             });
 
@@ -2119,17 +2574,18 @@
                 const body = inp?.value.trim() || "";
                 if (!body && !pendingChatPhotoDataUrl && !pendingChatPdfFile) return;
 
-                let pdfDataUrlToSend = pendingChatPdfDataUrl;
-                if (pendingChatPdfFile && !pdfDataUrlToSend) {
-                    pdfDataUrlToSend = await new Promise(resolve => {
-                        const r = new FileReader();
-                        r.onload = () => resolve(typeof r.result === "string" ? r.result : null);
-                        r.onerror = () => resolve(null);
-                        r.readAsDataURL(pendingChatPdfFile);
-                    });
-                }
-
+                setChatSendingState(true);
                 try {
+                    let pdfDataUrlToSend = pendingChatPdfDataUrl;
+                    if (pendingChatPdfFile && !pdfDataUrlToSend) {
+                        pdfDataUrlToSend = await new Promise(resolve => {
+                            const r = new FileReader();
+                            r.onload = () => resolve(typeof r.result === "string" ? r.result : null);
+                            r.onerror = () => resolve(null);
+                            r.readAsDataURL(pendingChatPdfFile);
+                        });
+                    }
+
                     const res = await apiFetch("/api/chat/messages", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
@@ -2153,6 +2609,8 @@
                     document.getElementById("chat-pdf-preview-bar")?.classList.add("hidden");
                 } catch (_err) {
                     showToast("Sunucu bağlantı hatası.");
+                } finally {
+                    setChatSendingState(false);
                 }
             });
 
@@ -2237,6 +2695,9 @@
                 if (pendingProfileAvatarDataUrl !== undefined) {
                     payload.avatarDataUrl = pendingProfileAvatarDataUrl;
                 }
+                const saveBtn = document.getElementById("profile-save-btn");
+                if (saveBtn) saveBtn.disabled = true;
+                setProfileLoading(true, "Profil kaydediliyor...");
                 try {
                     const res = await apiFetch("/api/profile", {
                         method: "PUT",
@@ -2252,6 +2713,9 @@
                     }
                 } catch (_err) {
                     showToast("Sunucu bağlantı hatası.");
+                } finally {
+                    if (saveBtn) saveBtn.disabled = false;
+                    setProfileLoading(false);
                 }
             });
         }
@@ -2285,6 +2749,7 @@
             if (currentUser) {
                 connectWebSocket();
                 if (activeTabKey === "chat") await loadChatChannels();
+                if (activeTabKey === "profile") await loadProfileAndDirectory();
             } else {
                 syncChatAccessUI();
             }
