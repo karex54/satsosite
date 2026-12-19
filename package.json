@@ -4,7 +4,8 @@
   "description": "SATSO MTAL dijital okul portalı sunucusu",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "check": "node --check server.js && node scripts/check-frontend.js"
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",

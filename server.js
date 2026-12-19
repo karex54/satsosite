@@ -1,5 +1,4 @@
 // SATSO MTAL Portalı — Node.js + Express + pg + WebSocket Sunucusu
-// Neon PostgreSQL şeması (classes, roles, permissions, role_permissions, users, user_roles, sessions, chat_channels, chat_messages, announcements, audit_logs) ile uyumludur.
 
 const express = require('express');
 const cookieParser = require('cookie-parser');
@@ -25,19 +24,24 @@ const useSsl =
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: useSsl ? { rejectUnauthorized: false } : false
+  ssl: useSsl ? { rejectUnauthorized: false } : false,
+  max: Number(process.env.PG_POOL_MAX) || 6,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 10000
 });
 
 const SESSION_COOKIE_NAME = 'satso_session';
 const CSRF_COOKIE_NAME = 'satso_csrf';
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-const MAX_IMAGE_BYTES = 25 * 1024 * 1024; // En az 25 MB resim
-const MAX_PDF_BYTES = 30 * 1024 * 1024;   // En az 30 MB PDF
-const MAX_VIDEO_BYTES = 30 * 1024 * 1024; // 30 MB video
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024;   // 2 MB (512 MB RAM uyumlu)
+const MAX_PDF_BYTES = 30 * 1024 * 1024;  // 30 MB
+const MAX_VIDEO_BYTES = 30 * 1024 * 1024; // 30 MB
+const ATTACHMENT_TTL_MS = 24 * 60 * 60 * 1000;
 
 const FULL_ACCESS_ROLES = new Set(['Admin', 'Developer']);
 const HIGH_CONTROL_ROLES = new Set(['Admin', 'Developer', 'Manager']);
+const MESSAGE_DELETE_ROLES = new Set(['Admin', 'Manager', 'Helper']);
 const STAFF_ROLES = new Set(['Meslek Ö.', 'Kültür Ö.', 'Psikolojik Rehber (PDR)', 'Müdür', 'Müdür Yardımcısı']);
 const SMARTBOARD_ROLES = new Set(['Akıllı Tahta']);
 
@@ -46,11 +50,16 @@ const BUILTIN_ADMIN_PASSWORD = process.env.BUILTIN_ADMIN_PASSWORD || 'Admin1234'
 
 const loginAttempts = new Map();
 const builtinSessions = new Map();
-const smartboardStates = new Map();
 const userAvatarCache = new Map();
+const messageReplyMeta = new Map();
+const chatAttachmentsStore = new Map();
+
+const ALLOWED_IMAGE_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp']);
+const ALLOWED_PDF_MIME = 'application/pdf';
+const ALLOWED_VIDEO_MIMES = new Set(['video/mp4', 'video/webm', 'video/ogg', 'video/quicktime']);
 
 app.set('trust proxy', 1);
-app.use(express.json({ limit: '95mb' }));
+app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
 app.use(express.static(__dirname));
 
@@ -70,6 +79,64 @@ function verifyPassword(password, storedHash) {
   const derivedBuf = crypto.scryptSync(String(password), salt, 64);
   if (keyBuf.length !== derivedBuf.length) return false;
   return crypto.timingSafeEqual(keyBuf, derivedBuf);
+}
+
+function sanitizeFileName(rawName, fallback = 'dosya') {
+  let decoded = fallback;
+  try {
+    decoded = decodeURIComponent(String(rawName || fallback));
+  } catch (_e) {
+    decoded = String(rawName || fallback);
+  }
+  const cleaned = path.basename(decoded).replace(/[^\w.\-()\s\u00C0-\u024F\u0400-\u04FF]/g, '_').trim();
+  return (cleaned || fallback).slice(0, 180);
+}
+
+function pruneExpiredAttachments() {
+  const now = Date.now();
+  for (const [id, item] of chatAttachmentsStore.entries()) {
+    if (!item || item.expiresAt <= now) {
+      chatAttachmentsStore.delete(id);
+    }
+  }
+}
+
+async function readRawBodyWithLimit(req, maxBytes) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let total = 0;
+    let aborted = false;
+
+    req.on('data', (chunk) => {
+      if (aborted) return;
+      total += chunk.length;
+      if (total > maxBytes) {
+        aborted = true;
+        reject(Object.assign(new Error('Dosya boyutu sınırını aşıyor.'), { statusCode: 413 }));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+
+    req.on('end', () => {
+      if (!aborted) resolve(Buffer.concat(chunks));
+    });
+
+    req.on('error', (err) => {
+      if (!aborted) reject(err);
+    });
+  });
+}
+
+function getAvatarUrlForUserId(userId) {
+  const cached = userAvatarCache.get(String(userId));
+  if (!cached) return null;
+  if (typeof cached === 'string') return cached;
+  if (cached && cached.buffer && cached.mimeType) {
+    return `/api/users/${encodeURIComponent(String(userId))}/avatar?v=${cached.version || 1}`;
+  }
+  return null;
 }
 
 function getLoginLockState(key) {
@@ -162,7 +229,7 @@ function validateImagePayload(dataUrl, label = 'Resim') {
     return { ok: false, error: `Desteklenmeyen ${label.toLowerCase()} biçimi.` };
   }
   if (isDataUrl && estimateBase64Bytes(trimmed) > MAX_IMAGE_BYTES) {
-    return { ok: false, error: `${label} boyutu 25 MB sınırını aşıyor.` };
+    return { ok: false, error: `${label} boyutu 2 MB sınırını aşıyor.` };
   }
   return { ok: true, value: trimmed };
 }
@@ -179,53 +246,6 @@ function validatePdfPayload(dataUrl) {
     return { ok: false, error: 'PDF boyutu 30 MB sınırını aşıyor.' };
   }
   return { ok: true, value: trimmed };
-}
-
-function validateVideoPayload(dataUrl) {
-  if (!dataUrl || typeof dataUrl !== 'string') return { ok: false, error: 'Video verisi boş.' };
-  const trimmed = dataUrl.trim();
-  const isDataUrl = /^data:video\/(mp4|webm|ogg|quicktime);base64,/i.test(trimmed);
-  const isHttpUrl = /^https?:\/\/\S+/i.test(trimmed);
-  if (!isDataUrl && !isHttpUrl) {
-    return { ok: false, error: 'Desteklenmeyen video biçimi.' };
-  }
-  if (isDataUrl && estimateBase64Bytes(trimmed) > MAX_VIDEO_BYTES) {
-    return { ok: false, error: 'Video boyutu 30 MB sınırını aşıyor.' };
-  }
-  return { ok: true, value: trimmed };
-}
-
-function buildSmartboardMenuConfig(user) {
-  const allowed = Boolean(user && user.isSmartboard);
-  if (!allowed) {
-    return {
-      enabled: false,
-      menuTitle: 'Akıllı Tahta Menüsü',
-      boards: [],
-      tools: [],
-      features: { pdfUpload: false, pen: false, eraser: false }
-    };
-  }
-
-  return {
-    enabled: true,
-    menuTitle: 'Akıllı Tahta Menüsü',
-    boards: [
-      { id: 'whiteboard', label: 'Beyaz Tahta', background: '#ffffff', inkColor: '#111827' },
-      { id: 'chalkboard', label: 'Kara Tahta', background: '#14261c', inkColor: '#f8fafc' }
-    ],
-    tools: [
-      { id: 'smart-pen', label: 'Akıllı Tahta Kalem', defaultColor: '#2563eb', defaultSize: 5 },
-      { id: 'pen', label: 'Kalem', defaultColor: '#111827', defaultSize: 3 },
-      { id: 'eraser', label: 'Silgi', defaultSize: 22 }
-    ],
-    features: {
-      pdfUpload: true,
-      maxPdfSizeMB: 30,
-      pen: true,
-      eraser: true
-    }
-  };
 }
 
 async function ensureDefaultGroupChannels() {
@@ -248,8 +268,8 @@ async function ensureDefaultGroupChannels() {
 
 async function getUserWithAccess(userId) {
   if (userId === 'builtin-admin') {
-    const cachedAvatar = userAvatarCache.get('builtin-admin') || null;
-    const baseUser = {
+    const cachedAvatar = getAvatarUrlForUserId('builtin-admin');
+    return {
       id: 'builtin-admin',
       username: BUILTIN_ADMIN_USERNAME,
       displayName: 'Admin',
@@ -272,10 +292,6 @@ async function getUserWithAccess(userId) {
       isHighControl: true,
       isTeacherPanel: false,
       isSmartboard: false
-    };
-    return {
-      ...baseUser,
-      smartboardMenu: buildSmartboardMenuConfig(baseUser)
     };
   }
 
@@ -316,9 +332,9 @@ async function getUserWithAccess(userId) {
   const isHighControl = roleNames.some((r) => HIGH_CONTROL_ROLES.has(r));
   const isTeacherPanel = roleNames.some((r) => STAFF_ROLES.has(r));
   const isSmartboard = roleNames.some((r) => SMARTBOARD_ROLES.has(r));
-  const cachedAvatar = userAvatarCache.get(String(user.id)) || null;
+  const cachedAvatar = getAvatarUrlForUserId(String(user.id));
 
-  const enriched = {
+  return {
     ...user,
     displayName: user.full_name,
     avatar_url: cachedAvatar,
@@ -330,11 +346,6 @@ async function getUserWithAccess(userId) {
     isHighControl,
     isTeacherPanel,
     isSmartboard
-  };
-
-  return {
-    ...enriched,
-    smartboardMenu: buildSmartboardMenuConfig(enriched)
   };
 }
 
@@ -348,14 +359,6 @@ function canAccessChannel(user, channel) {
   }
   if (!channel.required_role_name) return true;
   return user.roles.includes(channel.required_role_name);
-}
-
-function requireSmartboardAccount(req, res, next) {
-  if (!req.user) return res.status(401).json({ error: 'Oturum açmanız gerekiyor.' });
-  if (!req.user.isSmartboard) {
-    return res.status(403).json({ error: 'Bu özellik yalnızca Akıllı Tahta hesabına özeldir.' });
-  }
-  next();
 }
 
 async function attachAuth(req, res, next) {
@@ -543,6 +546,16 @@ app.get('/api/auth/me', (req, res) => {
   });
 });
 
+app.get('/api/users/:userId/avatar', requireAuth, (req, res) => {
+  const cached = userAvatarCache.get(String(req.params.userId));
+  if (!cached || typeof cached === 'string' || !cached.buffer) {
+    return res.status(404).json({ error: 'Profil fotoğrafı bulunamadı.' });
+  }
+  res.setHeader('Content-Type', cached.mimeType);
+  res.setHeader('Cache-Control', 'private, max-age=300');
+  res.send(cached.buffer);
+});
+
 app.get('/api/users/directory', requireAuth, async (_req, res, next) => {
   try {
     const usersRes = await pool.query(
@@ -559,7 +572,7 @@ app.get('/api/users/directory', requireAuth, async (_req, res, next) => {
     );
 
     const users = usersRes.rows.map((u) => {
-      const avatar = userAvatarCache.get(String(u.id)) || null;
+      const avatar = getAvatarUrlForUserId(String(u.id));
       return {
         ...u,
         avatar_url: avatar,
@@ -591,112 +604,11 @@ app.get('/api/portal/bootstrap', async (req, res, next) => {
       user: req.user || null,
       classes: classesRes.rows,
       announcements: announcementsRes.rows,
-      workshops: [],
-      mediaLimits: {
-        imageMaxBytes: MAX_IMAGE_BYTES,
-        imageMaxMB: 25,
-        pdfMaxBytes: MAX_PDF_BYTES,
-        pdfMaxMB: 30,
-        videoMaxBytes: MAX_VIDEO_BYTES,
-        videoMaxMB: 30
-      }
+      workshops: []
     });
   } catch (err) {
     next(err);
   }
-});
-
-app.get('/api/smartboard/state', requireSmartboardAccount, (req, res) => {
-  const key = String(req.user.id);
-  const current = smartboardStates.get(key) || {
-    boardMode: 'whiteboard',
-    activeTool: 'smart-pen',
-    color: '#2563eb',
-    brushSize: 5,
-    strokes: [],
-    pdf: null,
-    updatedAt: new Date().toISOString()
-  };
-
-  res.json({
-    menu: req.user.smartboardMenu,
-    state: current
-  });
-});
-
-app.post('/api/smartboard/state', requireSmartboardAccount, (req, res) => {
-  const key = String(req.user.id);
-  const prev = smartboardStates.get(key) || {
-    boardMode: 'whiteboard',
-    activeTool: 'smart-pen',
-    color: '#2563eb',
-    brushSize: 5,
-    strokes: [],
-    pdf: null
-  };
-
-  const boardMode = req.body.boardMode === 'chalkboard' ? 'chalkboard' : 'whiteboard';
-  const validTools = new Set(['smart-pen', 'pen', 'eraser']);
-  const activeTool = validTools.has(req.body.activeTool) ? req.body.activeTool : prev.activeTool;
-  const color = typeof req.body.color === 'string' && req.body.color.trim()
-    ? req.body.color.trim().slice(0, 32)
-    : boardMode === 'chalkboard'
-      ? '#f8fafc'
-      : '#2563eb';
-  const rawSize = Number(req.body.brushSize);
-  const brushSize = Number.isFinite(rawSize) ? Math.min(80, Math.max(1, rawSize)) : prev.brushSize;
-  const strokes = Array.isArray(req.body.strokes) ? req.body.strokes.slice(-500) : prev.strokes;
-
-  const nextState = {
-    ...prev,
-    boardMode,
-    activeTool,
-    color,
-    brushSize,
-    strokes,
-    updatedAt: new Date().toISOString()
-  };
-
-  smartboardStates.set(key, nextState);
-  res.json({ ok: true, state: nextState });
-});
-
-app.post('/api/smartboard/pdf', requireSmartboardAccount, (req, res) => {
-  const key = String(req.user.id);
-  const prev = smartboardStates.get(key) || {
-    boardMode: 'whiteboard',
-    activeTool: 'smart-pen',
-    color: '#2563eb',
-    brushSize: 5,
-    strokes: [],
-    pdf: null
-  };
-
-  if (req.body.clear === true) {
-    const cleared = { ...prev, pdf: null, updatedAt: new Date().toISOString() };
-    smartboardStates.set(key, cleared);
-    return res.json({ ok: true, state: cleared });
-  }
-
-  const pdfName = String(req.body.pdfName || 'ders-notu.pdf').trim().slice(0, 255) || 'ders-notu.pdf';
-  const rawPdf = req.body.pdfDataUrl || req.body.pdf_data_url || req.body.pdfUrl || '';
-  const pdfCheck = validatePdfPayload(rawPdf);
-  if (!pdfCheck.ok) {
-    return res.status(400).json({ error: pdfCheck.error });
-  }
-
-  const nextState = {
-    ...prev,
-    pdf: {
-      name: pdfName,
-      dataUrl: pdfCheck.value,
-      uploadedAt: new Date().toISOString()
-    },
-    updatedAt: new Date().toISOString()
-  };
-
-  smartboardStates.set(key, nextState);
-  res.json({ ok: true, state: nextState });
 });
 
 async function handleProfileUpdate(req, res, next) {
@@ -765,11 +677,51 @@ async function handleProfileUpdate(req, res, next) {
   }
 }
 
+async function handleBinaryProfileAvatarUpload(req, res, next) {
+  try {
+    const contentType = String(req.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    if (!ALLOWED_IMAGE_MIMES.has(contentType)) {
+      return res.status(400).json({ error: 'Profil fotoğrafı PNG, JPEG veya WebP olmalıdır.' });
+    }
+    const buf = await readRawBodyWithLimit(req, MAX_IMAGE_BYTES);
+    if (!buf || !buf.length) {
+      return res.status(400).json({ error: 'Boş profil fotoğrafı gönderilemez.' });
+    }
+    const key = String(req.user.id);
+    const prev = userAvatarCache.get(key);
+    const nextVer = (prev && typeof prev === 'object' ? Number(prev.version) || 1 : 1) + 1;
+    userAvatarCache.set(key, {
+      mimeType: contentType,
+      buffer: buf,
+      version: nextVer
+    });
+    const updatedUser = await getUserWithAccess(req.user.id);
+    res.json({
+      ok: true,
+      user: updatedUser,
+      avatar_url: updatedUser.avatar_url,
+      avatarUrl: updatedUser.avatarUrl
+    });
+  } catch (err) {
+    if (err.statusCode === 413) {
+      return res.status(413).json({ error: 'Profil fotoğrafı en fazla 2 MB olmalıdır.' });
+    }
+    next(err);
+  }
+}
+
 app.put('/api/profile', requireAuth, handleProfileUpdate);
 app.post('/api/profile', requireAuth, handleProfileUpdate);
-app.post('/api/profile/avatar', requireAuth, handleProfileUpdate);
+app.put('/api/profile/avatar', requireAuth, (req, res, next) => {
+  if (req.is('application/json')) return handleProfileUpdate(req, res, next);
+  return handleBinaryProfileAvatarUpload(req, res, next);
+});
+app.post('/api/profile/avatar', requireAuth, (req, res, next) => {
+  if (req.is('application/json')) return handleProfileUpdate(req, res, next);
+  return handleBinaryProfileAvatarUpload(req, res, next);
+});
 
-app.post('/api/announcements', requirePermission('announcements.create'), async (req, res, next) => {
+async function createAnnouncementHandler(req, res, next) {
   try {
     const category = String(req.body.category || 'Duyuru').trim() || 'Duyuru';
     const title = String(req.body.title || '').trim();
@@ -790,14 +742,9 @@ app.post('/api/announcements', requirePermission('announcements.create'), async 
   } catch (err) {
     next(err);
   }
-});
+}
 
-app.post('/api/admin/news', requirePermission('announcements.create'), async (req, res, next) => {
-  req.url = '/api/announcements';
-  app.handle(req, res, next);
-});
-
-app.delete('/api/announcements/:id', requirePermission('announcements.delete'), async (req, res, next) => {
+async function deleteAnnouncementHandler(req, res, next) {
   try {
     const del = await pool.query('DELETE FROM announcements WHERE id = $1 RETURNING id', [req.params.id]);
     if (!del.rowCount) return res.status(404).json({ error: 'Duyuru bulunamadı.' });
@@ -806,12 +753,12 @@ app.delete('/api/announcements/:id', requirePermission('announcements.delete'), 
   } catch (err) {
     next(err);
   }
-});
+}
 
-app.delete('/api/admin/news/:id', requirePermission('announcements.delete'), async (req, res, next) => {
-  req.url = `/api/announcements/${encodeURIComponent(req.params.id)}`;
-  app.handle(req, res, next);
-});
+app.post('/api/announcements', requirePermission('announcements.create'), createAnnouncementHandler);
+app.post('/api/admin/news', requirePermission('announcements.create'), createAnnouncementHandler);
+app.delete('/api/announcements/:id', requirePermission('announcements.delete'), deleteAnnouncementHandler);
+app.delete('/api/admin/news/:id', requirePermission('announcements.delete'), deleteAnnouncementHandler);
 
 app.get('/api/chat/channels', requireAuth, async (req, res, next) => {
   try {
@@ -825,6 +772,97 @@ app.get('/api/chat/channels', requireAuth, async (req, res, next) => {
     );
     const channels = chRes.rows.filter((ch) => canAccessChannel(req.user, ch));
     res.json({ channels });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.post('/api/chat/attachments', requireAuth, async (req, res, next) => {
+  try {
+    pruneExpiredAttachments();
+    if (req.user.id === 'builtin-admin') {
+      return res.status(400).json({ error: 'Dosya yüklemek için veritabanında tanımlı bir kullanıcı hesabı kullanın.' });
+    }
+
+    const channelId = req.query.channelId || req.body?.channelId;
+    if (!channelId) {
+      return res.status(400).json({ error: 'Kanal bilgisi (channelId) zorunludur.' });
+    }
+
+    const chRes = await pool.query('SELECT * FROM chat_channels WHERE id = $1', [channelId]);
+    const channel = chRes.rows[0];
+    if (!channel) return res.status(404).json({ error: 'Kanal bulunamadı.' });
+    if (!canAccessChannel(req.user, channel)) {
+      return res.status(403).json({ error: 'Bu kanala dosya yükleme yetkiniz yok.' });
+    }
+
+    const mimeType = String(req.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    const isImage = ALLOWED_IMAGE_MIMES.has(mimeType);
+    const isPdf = mimeType === ALLOWED_PDF_MIME;
+    const isVideo = ALLOWED_VIDEO_MIMES.has(mimeType);
+    if (!isImage && !isPdf && !isVideo) {
+      return res.status(400).json({ error: 'Desteklenmeyen dosya türü (PNG, JPEG, WebP, PDF veya Video).' });
+    }
+
+    const maxBytes = isImage ? MAX_IMAGE_BYTES : isPdf ? MAX_PDF_BYTES : MAX_VIDEO_BYTES;
+    const buf = await readRawBodyWithLimit(req, maxBytes);
+    if (!buf || !buf.length) {
+      return res.status(400).json({ error: 'Boş dosya yüklenemez.' });
+    }
+
+    const fileName = sanitizeFileName(req.get('x-file-name'), isPdf ? 'belge.pdf' : isVideo ? 'video.mp4' : 'gorsel.png');
+    const attachmentId = crypto.randomUUID ? crypto.randomUUID() : crypto.randomBytes(16).toString('hex');
+    const now = Date.now();
+
+    chatAttachmentsStore.set(attachmentId, {
+      id: attachmentId,
+      channelId: String(channel.id),
+      ownerId: String(req.user.id),
+      fileName,
+      mimeType,
+      size: buf.length,
+      buffer: buf,
+      createdAt: now,
+      expiresAt: now + ATTACHMENT_TTL_MS
+    });
+
+    res.status(201).json({
+      attachmentId,
+      attachment: {
+        id: attachmentId,
+        file_name: fileName,
+        mime_type: mimeType,
+        size: buf.length
+      }
+    });
+  } catch (err) {
+    if (err.statusCode === 413) {
+      return res.status(413).json({ error: 'Dosya boyutu izin verilen sınırı aşıyor.' });
+    }
+    next(err);
+  }
+});
+
+app.get('/api/chat/attachments/:attachmentId', requireAuth, async (req, res, next) => {
+  try {
+    pruneExpiredAttachments();
+    const att = chatAttachmentsStore.get(String(req.params.attachmentId));
+    if (!att || att.expiresAt <= Date.now()) {
+      return res.status(404).json({ error: 'Dosya bulunamadı veya süresi doldu.' });
+    }
+
+    const chRes = await pool.query('SELECT * FROM chat_channels WHERE id = $1', [att.channelId]);
+    const channel = chRes.rows[0];
+    if (!channel || !canAccessChannel(req.user, channel)) {
+      return res.status(403).json({ error: 'Bu dosyaya erişim yetkiniz yok.' });
+    }
+
+    res.setHeader('Content-Type', att.mimeType);
+    const forceDownload = req.query.download === '1';
+    const dispositionType = forceDownload ? 'attachment' : 'inline';
+    res.setHeader('Content-Disposition', `${dispositionType}; filename*=UTF-8''${encodeURIComponent(att.fileName)}`);
+    res.setHeader('Cache-Control', 'private, max-age=300');
+    res.send(att.buffer);
   } catch (err) {
     next(err);
   }
@@ -888,14 +926,18 @@ wss.on('connection', async (ws, req) => {
   }
 });
 
-function formatChatMessageRow(row) {
+function formatChatMessageRow(row, explicitAttachments = null) {
   const rawStored = row.photo_url || row.photo_data_url || null;
+  const isDataUrl = typeof rawStored === 'string' && rawStored.startsWith('data:');
+  const isHttpUrl = typeof rawStored === 'string' && /^https?:\/\//i.test(rawStored);
   const isPdfFromStored = typeof rawStored === 'string' && (/^data:application\/pdf/i.test(rawStored) || /\.pdf($|\?)/i.test(rawStored));
   const isVideoFromStored = typeof rawStored === 'string' && (/^data:video\//i.test(rawStored) || /\.(mp4|webm|ogg|mov)($|\?)/i.test(rawStored));
 
-  const photoUrl = row.photo_data_url || (!isPdfFromStored && !isVideoFromStored ? rawStored : null);
-  const videoUrl = row.video_data_url || (isVideoFromStored ? rawStored : null);
-  const pdfUrl = row.pdf_data_url || (isPdfFromStored ? rawStored : null);
+  const attachments = Array.isArray(explicitAttachments) ? explicitAttachments : [];
+  const rawPdfUrl = row.pdf_data_url || (isPdfFromStored ? rawStored : null);
+  const hasPdf = Boolean(rawPdfUrl || row.pdf_name);
+  const pdfUrl = !attachments.length && hasPdf ? `/api/chat/messages/${encodeURIComponent(row.id)}/pdf` : null;
+  const cachedReply = messageReplyMeta.get(String(row.id)) || null;
 
   return {
     id: row.id,
@@ -903,14 +945,11 @@ function formatChatMessageRow(row) {
     sender_id: row.sender_id,
     body: row.body ?? row.content ?? '',
     content: row.body ?? row.content ?? '',
-    photo_url: photoUrl,
-    photo_data_url: photoUrl,
-    video_url: videoUrl,
-    video_data_url: videoUrl,
-    video_name: row.video_name || null,
+    replyTo: row.replyTo || cachedReply,
+    attachments,
+    legacy_photo_url: !attachments.length && !isDataUrl && isHttpUrl && !isPdfFromStored && !isVideoFromStored ? rawStored : null,
     pdf_url: pdfUrl,
-    pdf_data_url: pdfUrl,
-    pdf_name: row.pdf_name || null,
+    pdf_name: !attachments.length ? (row.pdf_name || null) : null,
     created_at: row.created_at,
     sender_name: row.sender_name,
     sender_username: row.sender_username
@@ -919,6 +958,7 @@ function formatChatMessageRow(row) {
 
 async function handleGetMessages(req, res, next) {
   try {
+    pruneExpiredAttachments();
     const channelId = req.query.channelId || req.params.channelId;
     const chRes = await pool.query('SELECT * FROM chat_channels WHERE id = $1', [channelId]);
     const channel = chRes.rows[0];
@@ -927,17 +967,55 @@ async function handleGetMessages(req, res, next) {
       return res.status(403).json({ error: 'Bu kanala erişim yetkiniz yok.' });
     }
 
-    const msgRes = await pool.query(
-      `SELECT m.id, m.channel_id, m.sender_id, m.content AS body, m.photo_url AS photo_data_url,
-              m.pdf_name, m.created_at, u.full_name AS sender_name, u.username AS sender_username
-       FROM chat_messages m
-       JOIN users u ON u.id = m.sender_id
-       WHERE m.channel_id = $1 AND m.is_deleted = FALSE
-       ORDER BY m.created_at ASC
-       LIMIT 100`,
-      [channel.id]
-    );
-    res.json({ messages: msgRes.rows.map(formatChatMessageRow) });
+    const rawLimit = Number(req.query.limit);
+    const limit = Number.isFinite(rawLimit) ? Math.min(50, Math.max(1, Math.floor(rawLimit))) : 25;
+    const beforeId = req.query.beforeId ? String(req.query.beforeId).trim() : null;
+
+    let msgRes;
+    if (beforeId) {
+      msgRes = await pool.query(
+        `SELECT m.id, m.channel_id, m.sender_id, m.content AS body, m.photo_url AS photo_data_url,
+                m.pdf_name, m.created_at, u.full_name AS sender_name, u.username AS sender_username
+         FROM chat_messages m
+         JOIN users u ON u.id = m.sender_id
+         WHERE m.channel_id = $1 AND m.is_deleted = FALSE
+           AND (
+             m.created_at < COALESCE((SELECT created_at FROM chat_messages WHERE id = $2 AND channel_id = $1), NOW())
+             OR (
+               m.created_at = (SELECT created_at FROM chat_messages WHERE id = $2 AND channel_id = $1)
+               AND m.id::text < $2::text
+             )
+           )
+         ORDER BY m.created_at DESC, m.id DESC
+         LIMIT $3`,
+        [channel.id, beforeId, limit + 1]
+      );
+    } else {
+      msgRes = await pool.query(
+        `SELECT m.id, m.channel_id, m.sender_id, m.content AS body, m.photo_url AS photo_data_url,
+                m.pdf_name, m.created_at, u.full_name AS sender_name, u.username AS sender_username
+         FROM chat_messages m
+         JOIN users u ON u.id = m.sender_id
+         WHERE m.channel_id = $1 AND m.is_deleted = FALSE
+         ORDER BY m.created_at DESC, m.id DESC
+         LIMIT $2`,
+        [channel.id, limit + 1]
+      );
+    }
+
+    const hasMore = msgRes.rows.length > limit;
+    const pageRows = hasMore ? msgRes.rows.slice(0, limit) : msgRes.rows;
+    pageRows.reverse();
+
+    const formattedMessages = pageRows.map((r) => formatChatMessageRow(r, []));
+    const nextBeforeId = formattedMessages.length ? String(formattedMessages[0].id) : null;
+
+    res.json({
+      messages: formattedMessages,
+      hasMore,
+      nextBeforeId,
+      oldestId: nextBeforeId
+    });
   } catch (err) {
     next(err);
   }
@@ -946,93 +1024,135 @@ async function handleGetMessages(req, res, next) {
 app.get('/api/chat/messages', requireAuth, handleGetMessages);
 app.get('/api/chat/channels/:channelId/messages', requireAuth, handleGetMessages);
 
-async function handlePostMessage(req, res, next) {
+app.get('/api/chat/messages/:messageId/pdf', requireAuth, async (req, res, next) => {
   try {
-    if (req.user.id === 'builtin-admin') {
-      return res.status(400).json({ error: 'Mesaj göndermek için veritabanında tanımlı bir kullanıcı hesabı kullanın.' });
-    }
-    const channelId = req.body.channelId || req.params.channelId;
-    const body = String(req.body.body || req.body.content || '').trim();
+    const mRes = await pool.query(
+      `SELECT m.id, m.channel_id, m.photo_url, m.pdf_name, m.is_deleted
+       FROM chat_messages m
+       WHERE m.id = $1`,
+      [req.params.messageId]
+    );
+    const msg = mRes.rows[0];
+    if (!msg || msg.is_deleted) return res.status(404).json({ error: 'PDF bulunamadı.' });
 
-    const rawPhoto = req.body.photoDataUrl || req.body.photo_data_url || req.body.photoUrl || req.body.photo_url || null;
-    const rawVideo = req.body.videoDataUrl || req.body.video_data_url || req.body.videoUrl || req.body.video_url || null;
-    const rawPdf = req.body.pdfDataUrl || req.body.pdf_data_url || req.body.pdfUrl || req.body.pdf_url || null;
-
-    let photoDataUrl = null;
-    if (rawPhoto) {
-      const check = validateImagePayload(rawPhoto, 'Fotoğraf');
-      if (!check.ok) return res.status(400).json({ error: check.error });
-      photoDataUrl = check.value;
+    const chRes = await pool.query('SELECT * FROM chat_channels WHERE id = $1', [msg.channel_id]);
+    const channel = chRes.rows[0];
+    if (!channel || !canAccessChannel(req.user, channel)) {
+      return res.status(403).json({ error: 'Bu PDF dosyasına erişim yetkiniz yok.' });
     }
 
-    let videoDataUrl = null;
-    let videoName = null;
-    if (rawVideo) {
-      const check = validateVideoPayload(rawVideo);
-      if (!check.ok) return res.status(400).json({ error: check.error });
-      videoDataUrl = check.value;
-      videoName = (req.body.videoName || req.body.video_name)
-        ? String(req.body.videoName || req.body.video_name).trim().slice(0, 255)
-        : 'video.mp4';
+    const rawPdf = String(msg.photo_url || '').trim();
+    if (!rawPdf) return res.status(404).json({ error: 'Bu mesajda PDF verisi yok.' });
+
+    if (/^https?:\/\//i.test(rawPdf)) {
+      return res.redirect(rawPdf);
     }
 
-    let pdfDataUrl = null;
-    let pdfName = null;
-    if (rawPdf) {
-      const check = validatePdfPayload(rawPdf);
-      if (!check.ok) return res.status(400).json({ error: check.error });
-      pdfDataUrl = check.value;
-      pdfName = (req.body.pdfName || req.body.pdf_name)
-        ? String(req.body.pdfName || req.body.pdf_name).trim().slice(0, 255)
-        : 'belge.pdf';
-    } else if (req.body.pdfName || req.body.pdf_name) {
-      pdfName = String(req.body.pdfName || req.body.pdf_name).trim().slice(0, 255);
+    const commaIdx = rawPdf.indexOf(',');
+    const base64Data = commaIdx >= 0 ? rawPdf.slice(commaIdx + 1) : rawPdf;
+    const pdfBuffer = Buffer.from(base64Data, 'base64');
+    const safeName = String(msg.pdf_name || 'belge.pdf').replace(/["\r\n]/g, '_');
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="${safeName}"`);
+    res.setHeader('Content-Length', String(pdfBuffer.length));
+    res.send(pdfBuffer);
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.post('/api/chat/messages', requireAuth, async (req, res, next) => {
+  try {
+    pruneExpiredAttachments();
+    const channelId = req.body.channelId || req.body.channel_id;
+    const body = String(req.body.body ?? req.body.content ?? '').trim();
+    const replyTo = req.body.replyTo || null;
+    const rawPhoto = req.body.photoDataUrl || req.body.photo_data_url || null;
+    const rawPdf = req.body.pdfDataUrl || req.body.pdf_data_url || null;
+    const pdfName = req.body.pdfName ? sanitizeFileName(req.body.pdfName, 'belge.pdf') : null;
+
+    const attachmentIds = Array.isArray(req.body.attachmentIds)
+      ? req.body.attachmentIds.map((id) => String(id).trim()).filter(Boolean).slice(0, 5)
+      : [];
+
+    const resolvedAttachments = [];
+    for (const attId of attachmentIds) {
+      const att = chatAttachmentsStore.get(attId);
+      if (!att || att.expiresAt <= Date.now()) {
+        return res.status(400).json({ error: 'Yüklenen eklerden biri bulunamadı veya süresi doldu.' });
+      }
+      if (String(att.ownerId) !== String(req.user.id) || String(att.channelId) !== String(channelId)) {
+        return res.status(403).json({ error: 'Ek dosyası bu kanal veya kullanıcı ile eşleşmiyor.' });
+      }
+      resolvedAttachments.push({
+        id: att.id,
+        file_name: att.fileName,
+        mime_type: att.mimeType,
+        size: att.size
+      });
     }
 
-    if (!body && !photoDataUrl && !videoDataUrl && !pdfDataUrl && !pdfName) {
-      return res.status(400).json({ error: 'Mesaj veya dosya boş olamaz.' });
-    }
-    if (body.length > 1000) {
-      return res.status(400).json({ error: 'Mesaj en fazla 1000 karakter olabilir.' });
+    if (!channelId) return res.status(400).json({ error: 'Kanal seçilmedi.' });
+    if (!body && !rawPhoto && !rawPdf && !resolvedAttachments.length) {
+      return res.status(400).json({ error: 'Mesaj veya ek dosya boş olamaz.' });
     }
 
     const chRes = await pool.query('SELECT * FROM chat_channels WHERE id = $1', [channelId]);
     const channel = chRes.rows[0];
     if (!channel) return res.status(404).json({ error: 'Kanal bulunamadı.' });
     if (!canAccessChannel(req.user, channel)) {
-      return res.status(403).json({ error: 'Bu kanala mesaj gönderme yetkiniz yok.' });
+      return res.status(403).json({ error: 'Bu kanala yazma yetkiniz yok.' });
     }
 
-    const storedAttachmentUrl = photoDataUrl || pdfDataUrl || videoDataUrl || null;
-    const storedFileName = pdfName || videoName || null;
+    let storedMedia = null;
+    let storedPdfName = null;
+    if (resolvedAttachments.length) {
+      const firstPdf = resolvedAttachments.find((a) => a.mime_type === ALLOWED_PDF_MIME);
+      storedPdfName = firstPdf ? firstPdf.file_name : null;
+    } else if (rawPdf) {
+      const pdfCheck = validatePdfPayload(rawPdf);
+      if (!pdfCheck.ok) return res.status(400).json({ error: pdfCheck.error });
+      storedMedia = pdfCheck.value;
+      storedPdfName = pdfName || 'belge.pdf';
+    } else if (rawPhoto) {
+      const imgCheck = validateImagePayload(rawPhoto, 'Fotoğraf');
+      if (!imgCheck.ok) return res.status(400).json({ error: imgCheck.error });
+      storedMedia = imgCheck.value;
+    }
+
+    const senderId = req.user.id === 'builtin-admin' ? null : req.user.id;
+    if (!senderId) {
+      return res.status(400).json({ error: 'Yerleşik admin hesabı ile veritabanı sohbet mesajı kaydedilemez; lütfen normal bir yönetici hesabıyla giriş yapın.' });
+    }
 
     const ins = await pool.query(
       `INSERT INTO chat_messages (channel_id, sender_id, content, photo_url, pdf_name)
        VALUES ($1, $2, $3, $4, $5)
        RETURNING id, channel_id, sender_id, content AS body, photo_url AS photo_data_url, pdf_name, created_at`,
-      [channel.id, req.user.id, body, storedAttachmentUrl, storedFileName]
+      [channel.id, senderId, body, storedMedia, storedPdfName]
+    );
+    const row = ins.rows[0];
+    if (replyTo && row.id) {
+      messageReplyMeta.set(String(row.id), replyTo);
+    }
+
+    const formatted = formatChatMessageRow(
+      {
+        ...row,
+        sender_name: req.user.displayName || req.user.full_name || req.user.username,
+        sender_username: req.user.username,
+        replyTo
+      },
+      resolvedAttachments
     );
 
-    const message = formatChatMessageRow({
-      ...ins.rows[0],
-      photo_data_url: photoDataUrl,
-      video_data_url: videoDataUrl,
-      video_name: videoName,
-      pdf_data_url: pdfDataUrl,
-      pdf_name: pdfName,
-      sender_name: req.user.full_name,
-      sender_username: req.user.username
-    });
-
-    broadcastChannelMessage(channel.id, { type: 'message', message });
-    res.status(201).json({ message });
+    broadcastChannelMessage(channel.id, { type: 'message', message: formatted });
+    res.status(201).json({ message: formatted });
   } catch (err) {
     next(err);
   }
-}
-
-app.post('/api/chat/messages', requireAuth, handlePostMessage);
-app.post('/api/chat/channels/:channelId/messages', requireAuth, handlePostMessage);
+});
 
 app.delete('/api/chat/messages/:messageId', requireAuth, async (req, res, next) => {
   try {
@@ -1040,14 +1160,24 @@ app.delete('/api/chat/messages/:messageId', requireAuth, async (req, res, next) 
     const msg = mRes.rows[0];
     if (!msg) return res.status(404).json({ error: 'Mesaj bulunamadı.' });
 
-    const canModerate = req.user.isHighControl || req.user.permissions.includes('chat.moderate');
-    if (msg.sender_id !== req.user.id && !canModerate) {
-      return res.status(403).json({ error: 'Bu mesajı silme yetkiniz yok.' });
+    const isOwner = Boolean(msg.sender_id) && String(msg.sender_id) === String(req.user.id);
+    const canDeleteByRole = req.user.roles.some((r) => MESSAGE_DELETE_ROLES.has(r));
+    if (!isOwner && !canDeleteByRole) {
+      return res.status(403).json({ error: 'Mesaj silme yetkiniz yok.' });
     }
 
-    await pool.query('UPDATE chat_messages SET is_deleted = TRUE WHERE id = $1', [msg.id]);
-    await writeAuditLog(req, 'chat.message.delete', 'chat_message', msg.id, { channelId: msg.channel_id });
-    broadcastChannelMessage(msg.channel_id, { type: 'message.delete', messageId: msg.id, channelId: msg.channel_id });
+    const del = await pool.query(
+      'UPDATE chat_messages SET is_deleted = TRUE WHERE id = $1 RETURNING id, channel_id',
+      [msg.id]
+    );
+    if (!del.rowCount) return res.status(404).json({ error: 'Mesaj bulunamadı.' });
+    const row = del.rows[0];
+    messageReplyMeta.delete(String(row.id));
+    broadcastChannelMessage(row.channel_id, {
+      type: 'message.delete',
+      channelId: row.channel_id,
+      messageId: row.id
+    });
     res.json({ ok: true });
   } catch (err) {
     next(err);
@@ -1087,7 +1217,7 @@ app.get('/api/admin/overview', requireAuth, async (req, res, next) => {
     ]);
 
     const users = usersRes.rows.map((u) => {
-      const avatar = userAvatarCache.get(String(u.id)) || null;
+      const avatar = getAvatarUrlForUserId(String(u.id));
       return {
         ...u,
         avatar_url: avatar,
@@ -1274,6 +1404,8 @@ app.use((err, _req, res, _next) => {
   console.error('Sunucu hatası:', err);
   res.status(500).json({ error: 'Sunucu tarafında bir hata oluştu.' });
 });
+
+setInterval(pruneExpiredAttachments, 15 * 60 * 1000).unref();
 
 server.listen(PORT, () => {
   ensureDefaultGroupChannels();
