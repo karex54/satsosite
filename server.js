@@ -63,6 +63,10 @@ app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
 app.use(express.static(__dirname));
 
+app.get('/health', (_req, res) => {
+  res.status(200).json({ ok: true });
+});
+
 function sha256(value) {
   return crypto.createHash('sha256').update(String(value)).digest('hex');
 }
