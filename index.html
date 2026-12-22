@@ -3,183 +3,166 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SATSO MTAL Portalı | Sakarya Arifiye Motorlu Araçlar Teknolojisi</title>
+    <title>Satso Eğitim Portalı</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
     <style>
         body {
-            font-family: 'Inter', sans-serif;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
             background-color: #f8fafc;
             color: #0f172a;
-            overflow-x: hidden;
         }
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-        .tab-panel { animation: panelFadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
-        .tab-panel.slide-from-left { animation: slideFromLeft 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
-        .tab-panel.slide-from-right { animation: slideFromRight 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
-
-        @keyframes panelFadeIn {
-            from { opacity: 0; transform: translateY(6px); }
-            to { opacity: 1; transform: translateY(0); }
+        .dark-theme body {
+            background-color: #090d16;
+            color: #f1f5f9;
         }
-        @keyframes slideFromLeft {
-            from { opacity: 0; transform: translateX(-28px); }
-            to { opacity: 1; transform: translateX(0); }
+        .dark-theme header,
+        .dark-theme footer,
+        .dark-theme aside > div,
+        .dark-theme .tab-panel > div,
+        .dark-theme #home-news-grid > article,
+        .dark-theme #chat-authenticated-ui .bg-white,
+        .dark-theme #admin-users-list > div,
+        .dark-theme #admin-news-list > div,
+        .dark-theme #admin-audit-list > div,
+        .dark-theme #user-directory-list > div,
+        .dark-theme #auth-modal-card,
+        .dark-theme #legal-modal-card,
+        .dark-theme #media-lightbox-card,
+        .dark-theme #user-profile-modal-card,
+        .dark-theme #admin-edit-user-modal-card,
+        .dark-theme #chat-upload-tabs-popover {
+            background-color: #111827 !important;
+            border-color: #1f2937 !important;
+            color: #f1f5f9 !important;
         }
-        @keyframes slideFromRight {
-            from { opacity: 0; transform: translateX(28px); }
-            to { opacity: 1; transform: translateX(0); }
+        .dark-theme .bg-slate-50,
+        .dark-theme .bg-slate-100,
+        .dark-theme .bg-slate-100\/80 {
+            background-color: #1e293b !important;
+            border-color: #334155 !important;
+            color: #e2e8f0 !important;
         }
-
-        .origin-zoom-panel {
-            transform-origin: var(--origin-x, 50%) var(--origin-y, 50%);
-            animation: originZoomIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
-        }
-        .origin-zoom-panel.is-closing {
-            transform-origin: var(--origin-x, 50%) var(--origin-y, 50%);
-            animation: originZoomOut 0.2s cubic-bezier(0.32, 0, 0.67, 1) both;
-            pointer-events: none;
-        }
-        @keyframes originZoomIn {
-            from { opacity: 0; transform: scale(0.86); }
-            to { opacity: 1; transform: scale(1); }
-        }
-        @keyframes originZoomOut {
-            from { opacity: 1; transform: scale(1); }
-            to { opacity: 0; transform: scale(0.86); }
-        }
-
-        body, header, aside, footer, .bg-white, .bg-slate-50, .bg-slate-100, .rounded-2xl {
-            transition: background-color 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-                        border-color 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-                        color 0.25s ease,
-                        box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-                        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-
-        .nav-btn:hover {
-            border-color: rgba(249, 115, 22, 0.45);
-            color: #ea580c;
-        }
-        .nav-btn.bg-slate-900:hover {
-            background-color: #ea580c !important;
-            color: #ffffff !important;
-        }
-        main section .rounded-2xl:hover {
-            transform: translateY(-2px);
-            border-color: rgba(249, 115, 22, 0.35);
-            box-shadow: 0 12px 24px -14px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(249, 115, 22, 0.08);
-        }
-
-        .sb-control-pill {
-            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-                        box-shadow 0.22s ease,
-                        border-color 0.22s ease,
-                        background-color 0.22s ease;
-        }
-        .sb-control-pill:hover {
-            transform: translateY(-1px) scale(1.02);
-            border-color: rgba(249, 115, 22, 0.55);
-            box-shadow: 0 8px 18px -10px rgba(234, 88, 12, 0.45);
-        }
-        .sb-color-swatch {
-            transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease;
-        }
-        .sb-color-swatch:hover {
-            transform: scale(1.12);
-            box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.28);
-        }
-        .sb-size-slider {
-            transition: transform 0.2s ease, filter 0.2s ease;
-        }
-        .sb-size-slider:hover {
-            transform: scaleY(1.15);
-            filter: drop-shadow(0 0 6px rgba(249, 115, 22, 0.35));
-        }
-        #smartboard-stage:fullscreen {
-            padding: 16px;
-            background: #0f172a;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-        #smartboard-stage:fullscreen #smartboard-board-shell {
-            flex: 1;
-            min-height: 0;
-            height: 100%;
-        }
-        #smartboard-stage.sb-fullscreen-active #sb-side-tools-left,
-        #smartboard-stage.sb-fullscreen-active #sb-side-tools-right {
-            display: flex !important;
-        }
-        .sb-touch-zoomable {
-            touch-action: manipulation;
-        }
-
-        html.dark-theme body { background-color: #090d16; color: #f1f5f9; }
-        html.dark-theme header, html.dark-theme aside, html.dark-theme footer, html.dark-theme .bg-white {
-            background-color: #111827 !important; border-color: #1e293b !important;
-        }
-        html.dark-theme .bg-slate-50, html.dark-theme .bg-slate-50\/70, html.dark-theme .bg-slate-100 {
-            background-color: #0f172a !important; border-color: #1e293b !important;
-        }
-        html.dark-theme .text-slate-900 { color: #f8fafc !important; }
-        html.dark-theme .text-slate-800 { color: #e2e8f0 !important; }
-        html.dark-theme .text-slate-700 { color: #cbd5e1 !important; }
-        html.dark-theme .text-slate-600, html.dark-theme .text-slate-500 { color: #94a3b8 !important; }
-        html.dark-theme .border-slate-200, html.dark-theme .border-slate-200\/80, html.dark-theme .border-slate-100 {
-            border-color: #1e293b !important;
-        }
-        html.dark-theme input, html.dark-theme select, html.dark-theme textarea {
-            background-color: #0b1120 !important; color: #f8fafc !important; border-color: #334155 !important;
-        }
-        html.dark-theme main section .rounded-2xl:hover {
-            border-color: rgba(249, 115, 22, 0.45);
-            box-shadow: 0 14px 28px -14px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(249, 115, 22, 0.16);
+        .dark-theme .text-slate-900 { color: #f8fafc !important; }
+        .dark-theme .text-slate-800 { color: #e2e8f0 !important; }
+        .dark-theme .text-slate-700 { color: #cbd5e1 !important; }
+        .dark-theme .text-slate-600 { color: #94a3b8 !important; }
+        .dark-theme .text-slate-500,
+        .dark-theme .text-slate-400 { color: #64748b !important; }
+        .dark-theme input,
+        .dark-theme select,
+        .dark-theme textarea {
+            background-color: #0f172a !important;
+            border-color: #334155 !important;
+            color: #f8fafc !important;
         }
 
         .theme-switch-track {
-            position: relative; width: 62px; height: 32px; border-radius: 9999px;
-            background: linear-gradient(135deg, #f8fafc, #e2e8f0);
-            border: 1px solid #cbd5e1;
-            box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.12);
+            position: relative;
+            width: 52px;
+            height: 26px;
+            border-radius: 9999px;
+            background-color: #e2e8f0;
+            transition: background-color 0.2s ease;
         }
-        html.dark-theme .theme-switch-track {
-            background: linear-gradient(135deg, #0f172a, #1e293b);
-            border-color: #334155;
+        .dark-theme .theme-switch-track {
+            background-color: #ea580c;
         }
         .theme-switch-thumb {
-            position: absolute; top: 3px; left: 3px; width: 24px; height: 24px;
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 22px;
+            height: 22px;
             border-radius: 9999px;
-            background: linear-gradient(135deg, #f59e0b, #ea580c);
-            color: #ffffff; display: flex; align-items: center; justify-content: center;
-            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.4s ease;
+            background-color: #ffffff;
+            color: #ea580c;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s ease;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
         }
-        html.dark-theme .theme-switch-thumb {
-            transform: translateX(30px) rotate(360deg);
-            background: linear-gradient(135deg, #f97316, #ea580c);
+        .dark-theme .theme-switch-thumb {
+            transform: translateX(26px);
+        }
+
+        @keyframes originZoomIn {
+            from {
+                opacity: 0;
+                transform: translate(calc(var(--origin-x, 50%) - 50%), calc(var(--origin-y, 50%) - 50%)) scale(0.88);
+            }
+            to {
+                opacity: 1;
+                transform: translate(0, 0) scale(1);
+            }
+        }
+        @keyframes originZoomOut {
+            from {
+                opacity: 1;
+                transform: translate(0, 0) scale(1);
+            }
+            to {
+                opacity: 0;
+                transform: translate(calc(var(--origin-x, 50%) - 50%), calc(var(--origin-y, 50%) - 50%)) scale(0.88);
+            }
+        }
+        .origin-zoom-panel {
+            animation: originZoomIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .origin-zoom-panel.is-closing {
+            animation: originZoomOut 0.18s cubic-bezier(0.4, 0, 1, 1) forwards;
+        }
+
+        @keyframes slideFromRight {
+            from { opacity: 0; transform: translateX(18px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes slideFromLeft {
+            from { opacity: 0; transform: translateX(-18px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .slide-from-right { animation: slideFromRight 0.22s ease-out; }
+        .slide-from-left { animation: slideFromLeft 0.22s ease-out; }
+
+        .sb-fullscreen-active {
+            position: fixed !important;
+            inset: 0 !important;
+            z-index: 90 !important;
+            border-radius: 0 !important;
+            max-width: none !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            display: flex !important;
+            flex-direction: column !important;
+        }
+        .sb-fullscreen-active #smartboard-board-shell {
+            flex: 1 1 auto !important;
+            height: auto !important;
+            min-height: 0 !important;
+        }
+        .sb-fullscreen-active #sb-side-tools-left,
+        .sb-fullscreen-active #sb-side-tools-right {
+            display: flex !important;
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col selection:bg-orange-500 selection:text-white">
-    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
+<body class="min-h-screen flex flex-col">
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-            <button type="button" id="brand-home-btn" class="flex items-center gap-3 text-left group min-w-0">
-                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 border border-slate-700 flex items-center justify-center text-orange-400 shadow-sm shrink-0">
+            <button type="button" id="brand-home-btn" class="flex items-center gap-3 text-left min-w-0 group">
+                <div class="w-10 h-10 rounded-xl bg-slate-900 group-hover:bg-orange-600 text-orange-400 group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
                     <i data-lucide="wrench" class="w-5 h-5"></i>
                 </div>
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
-                        <span class="font-black text-slate-900 text-sm sm:text-base tracking-tight truncate">SATSO MTAL Portalı</span>
+                        <span class="font-black text-slate-900 text-sm sm:text-base tracking-tight truncate">Satso Eğitim Portalı</span>
                         <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-500/10 text-orange-600 border border-orange-500/20">ARİFİYE / SAKARYA</span>
                     </div>
                     <p class="text-[11px] font-medium text-slate-500 truncate">Motorlu Araçlar Teknolojisi Mesleki ve Teknik Anadolu Lisesi</p>
@@ -216,6 +199,10 @@
                     <button type="button" data-tab="games" class="nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-orange-50 border border-transparent shrink-0">
                         <i data-lucide="gamepad-2" class="w-4 h-4 text-orange-500"></i>
                         <span>Oyunlarla Öğren</span>
+                    </button>
+                    <button type="button" data-tab="race" class="nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-orange-50 border border-transparent shrink-0">
+                        <i data-lucide="trophy" class="w-4 h-4 text-orange-500"></i>
+                        <span>Yarış!</span>
                     </button>
                     <button type="button" data-tab="chat" class="nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-orange-50 border border-transparent shrink-0">
                         <i data-lucide="message-square" class="w-4 h-4 text-orange-500"></i>
@@ -292,176 +279,6 @@
                         <span id="news-count-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-orange-500/10 text-orange-700">0 Duyuru</span>
                     </div>
                     <div id="home-news-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-                </div>
-            </section>
-
-            <section id="tab-games" class="hidden tab-panel space-y-5">
-                <div class="rounded-2xl bg-white border border-slate-200/80 p-6 space-y-5">
-                    <div>
-                        <h2 class="text-xl font-black text-slate-900">Etkileşimli Öğrenme Oyunları (Kahoot &amp; Wordwall)</h2>
-                        <p class="text-xs text-slate-500 mt-1">Sınıf içi quiz ve kelime/kavram oyunlarına hızlı erişim bağlantıları.</p>
-                    </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-6 flex flex-col justify-between gap-4">
-                            <div class="space-y-2">
-                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-orange-500/10 text-orange-700">CANLI SINIF QUIZ</span>
-                                <h3 class="text-lg font-black text-slate-900">Kahoot! Öğrenme Platformu</h3>
-                                <p class="text-xs text-slate-600">Öğretmeninizin paylaştığı oyun PIN kodu ile canlı bilgi yarışmalarına katılın.</p>
-                            </div>
-                            <a href="https://kahoot.it" target="_blank" rel="noopener noreferrer" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-orange-600 text-white text-xs font-extrabold flex items-center justify-center gap-2 transition-colors">
-                                <i data-lucide="external-link" class="w-4 h-4 text-orange-400"></i>
-                                <span>Kahoot! Oyununa Git</span>
-                            </a>
-                        </div>
-                        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-6 flex flex-col justify-between gap-4">
-                            <div class="space-y-2">
-                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-orange-500/10 text-orange-700">ETKİLEŞİMLİ AKTİVİTE</span>
-                                <h3 class="text-lg font-black text-slate-900">Wordwall Eğitim Aktiviteleri</h3>
-                                <p class="text-xs text-slate-600">Eşleştirme, çark ve test şablonlarıyla teknik terimleri pekiştirin.</p>
-                            </div>
-                            <a href="https://wordwall.net" target="_blank" rel="noopener noreferrer" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-orange-600 text-white text-xs font-extrabold flex items-center justify-center gap-2 transition-colors">
-                                <i data-lucide="external-link" class="w-4 h-4 text-orange-400"></i>
-                                <span>Wordwall Aktivitelerine Git</span>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <section id="tab-chat" class="hidden tab-panel space-y-5">
-                <div class="rounded-2xl bg-white border border-slate-200/80 p-6 space-y-5">
-                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                        <div>
-                            <h2 class="text-xl font-black text-slate-900">Sınıf ve Grup Sohbet Kanalları</h2>
-                            <p class="text-xs text-slate-500 mt-1">Canlı kanal listesi, mesajlar ve moderasyon sunucu (/api/chat/* ve /ws) üzerinden yönetilir.</p>
-                        </div>
-                        <span id="chat-accessible-count" class="hidden px-3 py-1 rounded-full text-xs font-extrabold bg-orange-500/10 text-orange-700 border border-orange-500/20">0 Kanal</span>
-                    </div>
-
-                    <div id="chat-auth-lock" class="rounded-2xl bg-slate-50 border border-dashed border-slate-300 p-10 flex flex-col items-center justify-center text-center space-y-4">
-                        <div class="w-14 h-14 rounded-2xl bg-orange-500/10 text-orange-600 border border-orange-500/20 flex items-center justify-center">
-                            <i data-lucide="lock" class="w-7 h-7"></i>
-                        </div>
-                        <div class="space-y-1 max-w-md">
-                            <h3 class="text-base font-black text-slate-900">Erişim Kısıtlandı</h3>
-                            <p class="text-xs text-slate-600 leading-relaxed">Sohbet kanallarına erişmek ve mesajlaşmak için giriş yapmanız gerekmektedir.</p>
-                        </div>
-                        <button type="button" id="chat-lock-login-btn" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-orange-600 text-white text-xs font-extrabold flex items-center gap-2 transition-colors">
-                            <i data-lucide="log-in" class="w-4 h-4 text-orange-400"></i>
-                            <span>Giriş Yap</span>
-                        </button>
-                    </div>
-
-                    <div id="chat-authenticated-ui" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
-                        <div id="chat-channels-list" class="lg:col-span-4 space-y-2 max-h-[520px] overflow-y-auto pr-1"></div>
-
-                        <div class="lg:col-span-8 rounded-2xl bg-slate-50 border border-slate-200 p-4 flex flex-col justify-between min-h-[420px] gap-4">
-                            <div class="space-y-3">
-                                <div class="border-b border-slate-200 pb-3 flex items-start justify-between gap-2">
-                                    <div>
-                                        <h3 id="active-chat-channel-title" class="text-sm font-black text-slate-900">Kanal Seçin</h3>
-                                        <p id="active-chat-channel-perms" class="text-[11px] text-slate-500">Erişim bilgisi</p>
-                                    </div>
-                                    <span id="active-chat-channel-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-orange-500/10 text-orange-700 shrink-0">-</span>
-                                </div>
-                                <div id="chat-loading-banner" class="hidden items-center gap-2 px-3.5 py-2.5 rounded-xl bg-orange-50 border border-orange-200 text-xs font-extrabold text-orange-700">
-                                    <i data-lucide="loader-2" class="w-4 h-4 animate-spin shrink-0"></i>
-                                    <span id="chat-loading-text">Mesajlar yükleniyor...</span>
-                                </div>
-                                <div id="chat-messages-box" class="space-y-2.5 max-h-[300px] overflow-y-auto pr-1"></div>
-                            </div>
-
-                            <div class="space-y-2 pt-2 border-t border-slate-200">
-                                <div id="chat-photo-preview-bar" class="hidden items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border border-slate-200">
-                                    <div class="flex items-center gap-2 min-w-0">
-                                        <img id="chat-photo-preview-img" src="https://placehold.co/64x64/0f172a/fb923c?text=IMG" alt="Seçilen Fotoğraf" class="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0">
-                                        <span id="chat-photo-preview-name" class="text-[11px] font-bold text-slate-700 truncate">Fotoğraf seçildi</span>
-                                    </div>
-                                    <button type="button" id="chat-clear-photo-btn" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-extrabold shrink-0">Kaldır</button>
-                                </div>
-
-                                <div id="chat-pdf-preview-bar" class="hidden items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border border-slate-200">
-                                    <div class="flex items-center gap-2 min-w-0">
-                                        <div class="w-9 h-9 rounded-lg bg-orange-500/10 text-orange-600 flex items-center justify-center shrink-0">
-                                            <i data-lucide="file-text" class="w-4 h-4"></i>
-                                        </div>
-                                        <span id="chat-pdf-preview-name" class="text-[11px] font-bold text-slate-700 truncate">PDF seçildi</span>
-                                    </div>
-                                    <button type="button" id="chat-clear-pdf-btn" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-extrabold shrink-0">Kaldır</button>
-                                </div>
-
-                                <form id="chat-message-form" class="relative flex items-center gap-2">
-                                    <div class="relative shrink-0">
-                                        <button type="button" id="chat-file-upload-btn" aria-expanded="false" class="px-3 py-2.5 rounded-xl bg-white hover:bg-orange-50 hover:text-orange-600 hover:border-orange-300 text-slate-700 border border-slate-200 text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors">
-                                            <span>📎 Dosya Yükle</span>
-                                        </button>
-                                        <div id="chat-upload-tabs-popover" class="hidden origin-zoom-panel absolute bottom-12 left-0 w-52 rounded-2xl bg-white border border-slate-200 shadow-xl p-1.5 space-y-1 z-30">
-                                            <label class="w-full flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-orange-50 hover:text-orange-600 text-xs font-bold text-slate-700 cursor-pointer transition-colors">
-                                                <i data-lucide="image" class="w-4 h-4 text-orange-500"></i>
-                                                <span>Fotoğraf (Max 2MB)</span>
-                                                <input type="file" id="chat-photo-input" accept="image/png,image/jpeg,image/webp" class="hidden">
-                                            </label>
-                                            <label class="w-full flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-orange-50 hover:text-orange-600 text-xs font-bold text-slate-700 cursor-pointer transition-colors">
-                                                <i data-lucide="file-text" class="w-4 h-4 text-orange-600"></i>
-                                                <span>PDF (Max 30MB)</span>
-                                                <input type="file" id="chat-pdf-input" accept="application/pdf" class="hidden">
-                                            </label>
-                                        </div>
-                                    </div>
-
-                                    <input type="text" id="chat-message-input" maxlength="1000" placeholder="Kanala mesaj yazın..." class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs">
-                                    <button type="submit" id="chat-send-btn" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-orange-600 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 transition-colors">
-                                        <i data-lucide="send" class="w-3.5 h-3.5 text-orange-400"></i>
-                                        <span id="chat-send-label">Gönder</span>
-                                    </button>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <section id="tab-mebi-ogm" class="hidden tab-panel space-y-5">
-                <div class="rounded-2xl bg-white border border-slate-200/80 p-6 space-y-5">
-                    <div>
-                        <h2 class="text-xl font-black text-slate-900">MEBİ &amp; OGM Dijital Eğitim Platformları</h2>
-                        <p class="text-xs text-slate-500 mt-1">EBA SSO ile MEBİ bireysel öğrenme ve OGM materyal sistemlerine erişim.</p>
-                    </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-6 flex flex-col justify-between gap-4">
-                            <div class="space-y-2">
-                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-orange-500/10 text-orange-700">EBA SSO</span>
-                                <h3 class="text-lg font-black text-slate-900">MEBİ Bireysel Öğrenme Platformu</h3>
-                                <p class="text-xs text-slate-600">Deneme analizleri, çalışma planları ve konu özetlerine erişin.</p>
-                            </div>
-                            <a href="https://mebi.eba.gov.tr" target="_blank" rel="noopener noreferrer" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-orange-600 text-white text-xs font-extrabold flex items-center justify-center gap-2 transition-colors">
-                                <i data-lucide="external-link" class="w-4 h-4 text-orange-400"></i>
-                                <span>MEBİ Giriş (EBA SSO)</span>
-                            </a>
-                        </div>
-                        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-6 flex flex-col justify-between gap-4">
-                            <div class="space-y-2">
-                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-orange-500/10 text-orange-700">MATERYAL</span>
-                                <h3 class="text-lg font-black text-slate-900">OGM Materyal Sistemi</h3>
-                                <p class="text-xs text-slate-600">Ders kitapları, soru bankaları ve video anlatımlar.</p>
-                            </div>
-                            <a href="https://ogmmateryal.eba.gov.tr" target="_blank" rel="noopener noreferrer" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-orange-600 text-white text-xs font-extrabold flex items-center justify-center gap-2 transition-colors">
-                                <i data-lucide="external-link" class="w-4 h-4 text-orange-400"></i>
-                                <span>OGM Materyal Giriş</span>
-                            </a>
-                        </div>
-                        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-6 flex flex-col justify-between gap-4 md:col-span-2">
-                            <div class="space-y-2">
-                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-orange-500/10 text-orange-700">VİDEO KAYNAK</span>
-                                <h3 class="text-lg font-black text-slate-900">YouTube Eğitim Videoları</h3>
-                                <p class="text-xs text-slate-600">Ders anlatımları ve teknik içeriklere YouTube üzerinden ulaşın.</p>
-                            </div>
-                            <a href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-orange-600 text-white text-xs font-extrabold flex items-center justify-center gap-2 transition-colors">
-                                <i data-lucide="external-link" class="w-4 h-4 text-orange-400"></i>
-                                <span>YouTube Eğitim Kaynaklarına Git</span>
-                            </a>
-                        </div>
-                    </div>
                 </div>
             </section>
 
@@ -550,18 +367,49 @@
                             </div>
                         </div>
                     </div>
+                </div>
+            </section>
 
-                    <div id="smartboard-quick-links" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <button type="button" id="sb-open-mebi-btn" class="rounded-2xl bg-slate-50 border border-slate-200 p-6 text-left hover:border-orange-400 space-y-2">
-                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-orange-500/10 text-orange-700">EĞİTİM KAYNAKLARI</span>
-                            <h3 class="text-base font-black text-slate-900">MEBİ &amp; OGM (YouTube Dahil)</h3>
-                            <p class="text-xs text-slate-600">MEBİ, OGM Materyal ve YouTube eğitim bağlantılarını açın.</p>
-                        </button>
-                        <button type="button" id="sb-open-games-btn" class="rounded-2xl bg-slate-50 border border-slate-200 p-6 text-left hover:border-orange-400 space-y-2">
-                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-orange-500/10 text-orange-700">ETKİLEŞİM</span>
-                            <h3 class="text-base font-black text-slate-900">Oyunlarla Öğren</h3>
-                            <p class="text-xs text-slate-600">Kahoot ve Wordwall sınıf etkinliklerine geçin.</p>
-                        </button>
+            <section id="tab-mebi-ogm" class="hidden tab-panel space-y-5">
+                <div class="rounded-2xl bg-white border border-slate-200/80 p-6 space-y-5">
+                    <div>
+                        <h2 class="text-xl font-black text-slate-900">MEBİ &amp; OGM (YouTube Dahil)</h2>
+                        <p class="text-xs text-slate-500 mt-1">MEBİ, OGM Materyal ve YouTube eğitim kaynaklarına hızlı erişim bağlantıları.</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-6 flex flex-col justify-between gap-4">
+                            <div class="space-y-2">
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-orange-500/10 text-orange-700">MEB BİREYSEL</span>
+                                <h3 class="text-lg font-black text-slate-900">MEBİ Öğrenme Platformu</h3>
+                                <p class="text-xs text-slate-600">Konu özetleri, soru bankaları ve deneme sınavlarına EBA ile giriş yapın.</p>
+                            </div>
+                            <a href="https://mebi.eba.gov.tr" target="_blank" rel="noopener noreferrer" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-orange-600 text-white text-xs font-extrabold flex items-center justify-center gap-2 transition-colors">
+                                <i data-lucide="external-link" class="w-4 h-4 text-orange-400"></i>
+                                <span>MEBİ'ye Git</span>
+                            </a>
+                        </div>
+                        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-6 flex flex-col justify-between gap-4">
+                            <div class="space-y-2">
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-orange-500/10 text-orange-700">DERS KAYNAKLARI</span>
+                                <h3 class="text-lg font-black text-slate-900">OGM Materyal</h3>
+                                <p class="text-xs text-slate-600">Etkileşimli kitaplar, çalışma soruları ve ders anlatım videolarına ulaşın.</p>
+                            </div>
+                            <a href="https://ogmmateryal.eba.gov.tr" target="_blank" rel="noopener noreferrer" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-orange-600 text-white text-xs font-extrabold flex items-center justify-center gap-2 transition-colors">
+                                <i data-lucide="external-link" class="w-4 h-4 text-orange-400"></i>
+                                <span>OGM Materyal'e Git</span>
+                            </a>
+                        </div>
+                        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-6 flex flex-col justify-between gap-4">
+                            <div class="space-y-2">
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-orange-500/10 text-orange-700">VİDEO DERS</span>
+                                <h3 class="text-lg font-black text-slate-900">YouTube Eğitim</h3>
+                                <p class="text-xs text-slate-600">Konu anlatımları ve teknik ders videolarını YouTube üzerinden açın.</p>
+                            </div>
+                            <a href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-orange-600 text-white text-xs font-extrabold flex items-center justify-center gap-2 transition-colors">
+                                <i data-lucide="external-link" class="w-4 h-4 text-orange-400"></i>
+                                <span>YouTube'a Git</span>
+                            </a>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -705,6 +553,190 @@
                     </div>
                 </div>
             </section>
+
+            <section id="tab-games" class="hidden tab-panel space-y-5">
+                <div class="rounded-2xl bg-white border border-slate-200/80 p-6 space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div>
+                            <h2 class="text-xl font-black text-slate-900">Oyunlarla Öğren</h2>
+                            <p class="text-xs text-slate-500 mt-1">Atölye simülasyonları ve kültür dersleri için etkileşimli öğrenme alanları.</p>
+                        </div>
+                        <div class="inline-flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200 shrink-0">
+                            <button type="button" id="games-subtab-atolye" data-games-subtab="atolye" class="games-subtab-btn px-4 py-2 rounded-lg text-xs font-extrabold bg-slate-900 text-white transition-colors">
+                                Atölye
+                            </button>
+                            <button type="button" id="games-subtab-kultur" data-games-subtab="kultur" class="games-subtab-btn px-4 py-2 rounded-lg text-xs font-extrabold text-slate-700 hover:text-orange-600 transition-colors">
+                                Kültür Dersleri
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="games-panel-atolye" class="space-y-4">
+                        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-6 flex flex-col justify-between gap-4">
+                            <div class="space-y-2">
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-orange-500/10 text-orange-700">UYGULAMA SİMÜLASYON ATÖLYESİ</span>
+                                <h3 class="text-lg font-black text-slate-900">Aeromechcert</h3>
+                                <p class="text-xs text-slate-600">Okulumuzun Teknik öğretmenleri tarafından geliştirilen Uygulama Simülasyon Atölyesi!</p>
+                            </div>
+                            <a href="https://aeromechcert.com/atolyeler" target="_blank" rel="noopener noreferrer" class="w-full sm:w-auto sm:self-start py-3 px-6 rounded-xl bg-slate-900 hover:bg-orange-600 text-white text-xs font-extrabold flex items-center justify-center gap-2 transition-colors">
+                                <i data-lucide="external-link" class="w-4 h-4 text-orange-400"></i>
+                                <span>Atölyeye Git</span>
+                            </a>
+                        </div>
+                    </div>
+
+                    <div id="games-panel-kultur" class="hidden space-y-4">
+                        <div class="rounded-xl bg-orange-50/70 border border-orange-200 px-4 py-3 text-xs font-semibold text-orange-800">
+                            Şu anlık sadece <strong>10. Sınıf</strong> oyunları (<strong>Biyoloji</strong> / <strong>Kimya</strong>) aktiftir.
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div class="rounded-2xl bg-slate-50 border border-slate-200 p-6 flex flex-col justify-between gap-4">
+                                <div class="space-y-2">
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-500/10 text-emerald-700">10. SINIF BİYOLOJİ</span>
+                                    <h3 class="text-lg font-black text-slate-900">Biyoloji Oyun Arenası</h3>
+                                    <p class="text-xs text-slate-600">Enerji ve Ekoloji üniteleri için her konuya özel etkileşimli mini oyunlar.</p>
+                            </div>
+                            <a href="/biyoloji_2.html" target="_blank" rel="noopener noreferrer" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-orange-600 text-white text-xs font-extrabold flex items-center justify-center gap-2 transition-colors">
+                                <i data-lucide="play" class="w-4 h-4 text-orange-400"></i>
+                                <span>Oyuna Git</span>
+                            </a>
+                        </div>
+                        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-6 flex flex-col justify-between gap-4">
+                            <div class="space-y-2">
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-sky-500/10 text-sky-700">10. SINIF KİMYA</span>
+                                <h3 class="text-lg font-black text-slate-900">Kimya Oyun Laboratuvarı</h3>
+                                <p class="text-xs text-slate-600">Etkileşim, Çeşitlilik ve Sürdürülebilirlik temaları için etkileşimli mini oyunlar.</p>
+                            </div>
+                            <a href="/kimya_2.html" target="_blank" rel="noopener noreferrer" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-orange-600 text-white text-xs font-extrabold flex items-center justify-center gap-2 transition-colors">
+                                <i data-lucide="play" class="w-4 h-4 text-orange-400"></i>
+                                <span>Oyuna Git</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+            <section id="tab-race" class="hidden tab-panel space-y-5">
+                <div class="rounded-2xl bg-white border border-slate-200/80 p-6 space-y-5">
+                    <div>
+                        <h2 class="text-xl font-black text-slate-900">Yarış! (Kahoot &amp; Wordwall)</h2>
+                        <p class="text-xs text-slate-500 mt-1">Sınıf içi canlı bilgi yarışmaları ve etkileşimli etkinliklere hızlı erişim bağlantıları.</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-6 flex flex-col justify-between gap-4">
+                            <div class="space-y-2">
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-orange-500/10 text-orange-700">CANLI SINIF QUIZ</span>
+                                <h3 class="text-lg font-black text-slate-900">Kahoot! Öğrenme Platformu</h3>
+                                <p class="text-xs text-slate-600">Öğretmeninizin paylaştığı oyun PIN kodu ile canlı bilgi yarışmalarına katılın.</p>
+                            </div>
+                            <a href="https://kahoot.it" target="_blank" rel="noopener noreferrer" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-orange-600 text-white text-xs font-extrabold flex items-center justify-center gap-2 transition-colors">
+                                <i data-lucide="external-link" class="w-4 h-4 text-orange-400"></i>
+                                <span>Kahoot! Oyununa Git</span>
+                            </a>
+                        </div>
+                        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-6 flex flex-col justify-between gap-4">
+                            <div class="space-y-2">
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-orange-500/10 text-orange-700">ETKİLEŞİMLİ AKTİVİTE</span>
+                                <h3 class="text-lg font-black text-slate-900">Wordwall Eğitim Aktiviteleri</h3>
+                                <p class="text-xs text-slate-600">Eşleştirme, çark ve test şablonlarıyla teknik terimleri pekiştirin.</p>
+                            </div>
+                            <a href="https://wordwall.net" target="_blank" rel="noopener noreferrer" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-orange-600 text-white text-xs font-extrabold flex items-center justify-center gap-2 transition-colors">
+                                <i data-lucide="external-link" class="w-4 h-4 text-orange-400"></i>
+                                <span>Wordwall Aktivitelerine Git</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="tab-chat" class="hidden tab-panel space-y-5">
+                <div class="rounded-2xl bg-white border border-slate-200/80 p-6 space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-xl font-black text-slate-900">Sohbet Kanalları</h2>
+                            <p class="text-xs text-slate-500 mt-1">Yetkili olduğunuz sınıf ve grup kanallarında mesajlaşın ve dosya paylaşın.</p>
+                        </div>
+                        <span id="chat-accessible-count" class="hidden px-3 py-1 rounded-full text-xs font-bold bg-orange-500/10 text-orange-700">0 Kanal</span>
+                    </div>
+
+                    <div id="chat-auth-lock" class="rounded-2xl bg-slate-50 border border-slate-200 p-8 text-center space-y-3">
+                        <div class="w-12 h-12 mx-auto rounded-2xl bg-orange-500/10 text-orange-600 flex items-center justify-center">
+                            <i data-lucide="lock" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="text-sm font-black text-slate-900">Sohbet Kanalları Kilitli</h3>
+                        <p class="text-xs text-slate-600 max-w-md mx-auto">Sınıf ve grup sohbet kanallarını görüntülemek ve mesaj göndermek için lütfen hesabınızla giriş yapın.</p>
+                    </div>
+
+                    <div id="chat-authenticated-ui" class="hidden grid-cols-1 lg:grid-cols-4 gap-4">
+                        <div class="lg:col-span-1 rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-2">
+                            <div class="px-1.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Kanallarınız</div>
+                            <div id="chat-channels-list" class="space-y-1.5 max-h-[420px] overflow-y-auto pr-0.5"></div>
+                        </div>
+
+                        <div class="lg:col-span-3 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col h-[520px] overflow-hidden">
+                            <div class="px-4 py-3 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                                <div class="min-w-0">
+                                    <h3 id="active-chat-channel-title" class="text-sm font-black text-slate-900 truncate">Kanal Seçin</h3>
+                                    <p id="active-chat-channel-perms" class="text-[11px] text-slate-500 truncate"></p>
+                                </div>
+                                <span id="active-chat-channel-badge" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-orange-500/10 text-orange-700 border border-orange-500/20 shrink-0">SINIF KANALI</span>
+                            </div>
+
+                            <div id="chat-loading-banner" class="hidden items-center gap-2 px-4 py-2 bg-orange-50 border-b border-orange-200 text-xs font-bold text-orange-700 shrink-0">
+                                <i data-lucide="loader-2" class="w-4 h-4 animate-spin shrink-0"></i>
+                                <span id="chat-loading-text">Mesajlar yükleniyor...</span>
+                            </div>
+
+                            <div id="chat-messages-box" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+
+                            <div class="p-3 bg-white border-t border-slate-200 space-y-2 shrink-0">
+                                <div id="chat-photo-preview-bar" class="hidden items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <img id="chat-photo-preview-img" src="" alt="Önizleme" class="w-8 h-8 rounded-lg object-cover border border-slate-200 shrink-0">
+                                        <span id="chat-photo-preview-name" class="text-xs font-bold text-slate-700 truncate"></span>
+                                    </div>
+                                    <button type="button" id="chat-clear-photo-btn" class="text-[11px] font-extrabold text-rose-600 hover:text-rose-700 shrink-0">Kaldır</button>
+                                </div>
+
+                                <div id="chat-pdf-preview-bar" class="hidden items-center justify-between gap-2 px-3 py-2 rounded-xl bg-orange-50 border border-orange-200">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <i data-lucide="file-text" class="w-4 h-4 text-orange-600 shrink-0"></i>
+                                        <span id="chat-pdf-preview-name" class="text-xs font-bold text-orange-800 truncate"></span>
+                                    </div>
+                                    <button type="button" id="chat-clear-pdf-btn" class="text-[11px] font-extrabold text-rose-600 hover:text-rose-700 shrink-0">Kaldır</button>
+                                </div>
+
+                                <form id="chat-message-form" class="flex items-center gap-2 relative">
+                                    <div class="relative shrink-0">
+                                        <button type="button" id="chat-file-upload-btn" aria-expanded="false" aria-label="Dosya Ekle" class="p-2.5 rounded-xl bg-slate-100 hover:bg-orange-50 text-slate-700 hover:text-orange-600 border border-slate-200 transition-colors">
+                                            <i data-lucide="paperclip" class="w-4 h-4"></i>
+                                        </button>
+                                        <div id="chat-upload-tabs-popover" class="hidden origin-zoom-panel absolute bottom-12 left-0 w-48 rounded-2xl bg-white border border-slate-200 shadow-xl p-2 space-y-1 z-30">
+                                            <label class="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-orange-50 text-xs font-bold text-slate-700 hover:text-orange-600 cursor-pointer transition-colors">
+                                                <i data-lucide="image" class="w-4 h-4 text-orange-500"></i>
+                                                <span>Fotoğraf (Max 2MB)</span>
+                                                <input type="file" id="chat-photo-input" accept="image/png,image/jpeg,image/webp" class="hidden">
+                                            </label>
+                                            <label class="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-orange-50 text-xs font-bold text-slate-700 hover:text-orange-600 cursor-pointer transition-colors">
+                                                <i data-lucide="file-text" class="w-4 h-4 text-orange-500"></i>
+                                                <span>PDF (Max 30MB)</span>
+                                                <input type="file" id="chat-pdf-input" accept="application/pdf" class="hidden">
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <input type="text" id="chat-message-input" placeholder="Mesajınızı yazın..." class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-orange-400">
+                                    <button type="submit" id="chat-send-btn" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-orange-600 text-white text-xs font-extrabold flex items-center gap-1.5 shrink-0 transition-colors">
+                                        <i data-lucide="send" class="w-3.5 h-3.5 text-orange-400"></i>
+                                        <span id="chat-send-label">Gönder</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
         </main>
     </div>
 
@@ -849,7 +881,7 @@
         const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
         const MAX_PDF_BYTES = 30 * 1024 * 1024;
         const CHAT_PAGE_LIMIT = 25;
-        const TAB_ORDER = ["home", "games", "chat", "mebi-ogm", "smartboard", "teacher", "profile", "admin"];
+        const TAB_ORDER = ["home", "games", "race", "chat", "mebi-ogm", "smartboard", "teacher", "profile", "admin"];
         let activeTabKey = "home";
 
         const ROLE_CATEGORIES = [
@@ -1344,7 +1376,7 @@
                 tabKey = "home";
             }
             if (isSmartboardOnlyUser(currentUser)) {
-                const allowedForSmartboard = new Set(["smartboard", "mebi-ogm", "games"]);
+                const allowedForSmartboard = new Set(["smartboard", "mebi-ogm", "games", "race"]);
                 if (!allowedForSmartboard.has(tabKey)) {
                     tabKey = "smartboard";
                 }
@@ -1396,6 +1428,7 @@
                 const tabLabels = {
                     home: "Ana Sayfa açılıyor...",
                     games: "Oyunlarla Öğren açılıyor...",
+                    race: "Yarış! açılıyor...",
                     chat: "Sohbet Kanalları açılıyor...",
                     "mebi-ogm": "MEBİ & OGM açılıyor...",
                     smartboard: "Derslik açılıyor...",
@@ -1487,7 +1520,7 @@
                 [adminNav, teacherNav, profileNav].forEach(n => {
                     if (n) { n.classList.add("hidden"); n.classList.remove("flex"); }
                 });
-                if (!["smartboard", "mebi-ogm", "games"].includes(activeTabKey)) {
+                if (!["smartboard", "mebi-ogm", "games", "race"].includes(activeTabKey)) {
                     switchTab("smartboard");
                 }
                 return;
@@ -2449,82 +2482,36 @@
             document.getElementById("quick-mebi-btn")?.addEventListener("click", () => switchTab("mebi-ogm"));
             document.getElementById("teacher-open-chat-btn")?.addEventListener("click", () => switchTab("chat"));
             document.getElementById("teacher-open-mebi-btn")?.addEventListener("click", () => switchTab("mebi-ogm"));
-            document.getElementById("sb-open-mebi-btn")?.addEventListener("click", () => switchTab("mebi-ogm"));
-            document.getElementById("sb-open-games-btn")?.addEventListener("click", () => switchTab("games"));
             document.getElementById("directory-search-input")?.addEventListener("input", renderUserDirectory);
-            document.getElementById("smartboard-fullscreen-btn")?.addEventListener("click", async () => {
-                try {
-                    const target = document.getElementById("smartboard-stage") || document.documentElement;
-                    if (!document.fullscreenElement) await target.requestFullscreen();
-                    else await document.exitFullscreen();
-                } catch (_err) {
-                    showToast("Tam ekran modu açılamadı.");
-                }
-            });
-            document.querySelectorAll(".nav-btn").forEach(btn => {
-                btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
-            });
-
-            document.getElementById("theme-toggle-btn")?.addEventListener("click", () => {
-                applyTheme(document.documentElement.classList.contains("dark-theme") ? "light" : "dark");
-            });
-
             document.getElementById("profile-auth-btn")?.addEventListener("click", e => {
-                if (!currentUser) openAuthModal(e);
-                else switchTab("profile");
+                if (currentUser) switchTab("profile");
+                else openAuthModal(e);
             });
-
-            document.getElementById("chat-lock-login-btn")?.addEventListener("click", e => openAuthModal(e));
-
+            document.getElementById("theme-toggle-btn")?.addEventListener("click", () => {
+                const isDark = document.documentElement.classList.contains("dark-theme");
+                applyTheme(isDark ? "light" : "dark");
+            });
             document.getElementById("close-auth-modal-btn")?.addEventListener("click", () => {
                 animateCloseElement(document.getElementById("auth-modal-card"), null, document.getElementById("auth-modal"));
-            });
-            document.getElementById("auth-modal")?.addEventListener("click", e => {
-                if (e.target.id === "auth-modal") {
-                    animateCloseElement(document.getElementById("auth-modal-card"), null, document.getElementById("auth-modal"));
-                }
-            });
-
-            document.querySelectorAll(".legal-open-btn").forEach(btn => {
-                btn.addEventListener("click", e => openLegalModal(btn.getAttribute("data-legal"), e));
             });
             document.getElementById("close-legal-modal-btn")?.addEventListener("click", () => {
                 animateCloseElement(document.getElementById("legal-modal-card"), null, document.getElementById("legal-modal"));
             });
-            document.getElementById("legal-modal")?.addEventListener("click", e => {
-                if (e.target.id === "legal-modal") {
-                    animateCloseElement(document.getElementById("legal-modal-card"), null, document.getElementById("legal-modal"));
-                }
-            });
-
             document.getElementById("close-media-lightbox-btn")?.addEventListener("click", () => {
                 animateCloseElement(document.getElementById("media-lightbox-card"), null, document.getElementById("media-lightbox-modal"));
             });
-            document.getElementById("media-lightbox-modal")?.addEventListener("click", e => {
-                if (e.target.id === "media-lightbox-modal") {
-                    animateCloseElement(document.getElementById("media-lightbox-card"), null, document.getElementById("media-lightbox-modal"));
-                }
-            });
-
             document.getElementById("close-user-profile-modal-btn")?.addEventListener("click", () => {
                 animateCloseElement(document.getElementById("user-profile-modal-card"), null, document.getElementById("user-profile-modal"));
             });
-            document.getElementById("user-profile-modal")?.addEventListener("click", e => {
-                if (e.target.id === "user-profile-modal") {
-                    animateCloseElement(document.getElementById("user-profile-modal-card"), null, document.getElementById("user-profile-modal"));
-                }
-            });
-
-            const closeAdminEditModal = () => {
-                editingAdminUserId = null;
+            document.getElementById("close-admin-edit-user-btn")?.addEventListener("click", () => {
                 animateCloseElement(document.getElementById("admin-edit-user-modal-card"), null, document.getElementById("admin-edit-user-modal"));
-            };
-            document.getElementById("close-admin-edit-user-btn")?.addEventListener("click", closeAdminEditModal);
-            document.getElementById("cancel-admin-edit-user-btn")?.addEventListener("click", closeAdminEditModal);
-            document.getElementById("admin-edit-user-modal")?.addEventListener("click", e => {
-                if (e.target.id === "admin-edit-user-modal") closeAdminEditModal();
             });
-
+            document.getElementById("cancel-admin-edit-user-btn")?.addEventListener("click", () => {
+                animateCloseElement(document.getElementById("admin-edit-user-modal-card"), null, document.getElementById("admin-edit-user-modal"));
+            });
+            document.querySelectorAll(".legal-open-btn").forEach(btn => {
+                btn.addEventListener("click", e => openLegalModal(btn.getAttribute("data-legal"), e));
+            });
             document.getElementById("admin-edit-user-form")?.addEventListener("submit", async e => {
                 e.preventDefault();
                 if (!currentUser?.isHighControl || !editingAdminUserId) return;
@@ -2533,35 +2520,42 @@
                 const displayName = document.getElementById("admin-edit-displayname")?.value.trim() || "";
                 const className = document.getElementById("admin-edit-class")?.value || "";
                 const roles = Array.from(selectedEditUserRoles);
-                const saveBtn = document.getElementById("save-admin-edit-user-btn");
-                if (saveBtn) saveBtn.disabled = true;
-
-                await runWithTransition("Kullanıcı bilgileri güncelleniyor...", async () => {
-                    try {
-                        const res = await apiFetch(`/api/admin/users/${encodeURIComponent(editingAdminUserId)}`, {
-                            method: "PATCH",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({
-                                username,
-                                password: password || undefined,
-                                displayName,
-                                className,
-                                roles
-                            })
-                        });
-                        const data = await parseJsonSafe(res);
-                        if (res.ok) {
-                            closeAdminEditModal();
-                            await loadAdminOverview();
-                            showToast("Kullanıcı bilgileri ve rütbeleri güncellendi.");
-                        } else {
-                            showToast(data.error || "Kullanıcı güncellenemedi.");
-                        }
-                    } catch (_err) {
-                        showToast("Sunucu bağlantı hatası.");
-                    } finally {
-                        if (saveBtn) saveBtn.disabled = false;
+                try {
+                    const res = await apiFetch(`/api/admin/users/${encodeURIComponent(editingAdminUserId)}`, {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ username, password, displayName, className, roles })
+                    });
+                    const data = await parseJsonSafe(res);
+                    if (res.ok) {
+                        animateCloseElement(document.getElementById("admin-edit-user-modal-card"), null, document.getElementById("admin-edit-user-modal"));
+                        await loadAdminOverview();
+                        showToast("Kullanıcı ve rütbeler güncellendi.");
+                    } else {
+                        showToast(data.error || "Güncelleme başarısız.");
                     }
+                } catch (_err) {
+                    showToast("Sunucu bağlantı hatası.");
+                }
+            });
+            document.querySelectorAll(".nav-btn").forEach(btn => {
+                btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
+            });
+
+            document.querySelectorAll(".games-subtab-btn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const target = btn.getAttribute("data-games-subtab");
+                    const atolyePanel = document.getElementById("games-panel-atolye");
+                    const kulturPanel = document.getElementById("games-panel-kultur");
+                    if (atolyePanel) atolyePanel.classList.toggle("hidden", target !== "atolye");
+                    if (kulturPanel) kulturPanel.classList.toggle("hidden", target !== "kultur");
+                    document.querySelectorAll(".games-subtab-btn").forEach(b => {
+                        const active = b.getAttribute("data-games-subtab") === target;
+                        b.classList.toggle("bg-slate-900", active);
+                        b.classList.toggle("text-white", active);
+                        b.classList.toggle("text-slate-700", !active);
+                    });
+                    if (typeof lucide !== "undefined") lucide.createIcons();
                 });
             });
 

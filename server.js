@@ -67,6 +67,22 @@ app.get('/health', (_req, res) => {
   res.status(200).json({ ok: true });
 });
 
+app.get('/biyoloji_2.html', (_req, res) => {
+  const bioPath = path.join(__dirname, 'biyoloji_2.html');
+  if (fs.existsSync(bioPath)) {
+    return res.sendFile(bioPath);
+  }
+  return res.status(404).send('biyoloji_2.html bulunamadı.');
+});
+
+app.get('/kimya_2.html', (_req, res) => {
+  const chemPath = path.join(__dirname, 'kimya_2.html');
+  if (fs.existsSync(chemPath)) {
+    return res.sendFile(chemPath);
+  }
+  return res.status(404).send('kimya_2.html bulunamadı.');
+});
+
 function sha256(value) {
   return crypto.createHash('sha256').update(String(value)).digest('hex');
 }
@@ -252,8 +268,164 @@ function validatePdfPayload(dataUrl) {
   return { ok: true, value: trimmed };
 }
 
-async function ensureDefaultGroupChannels() {
+async function ensureSchemaAndSeed() {
   try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS classes (
+        id SERIAL PRIMARY KEY,
+        name VARCHAR(60) UNIQUE NOT NULL,
+        track VARCHAR(80),
+        sort_order INT DEFAULT 0
+      );
+      CREATE TABLE IF NOT EXISTS roles (
+        id SERIAL PRIMARY KEY,
+        name VARCHAR(80) UNIQUE NOT NULL,
+        category VARCHAR(40) DEFAULT 'general',
+        description TEXT
+      );
+      CREATE TABLE IF NOT EXISTS permissions (
+        id SERIAL PRIMARY KEY,
+        code VARCHAR(80) UNIQUE NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS role_permissions (
+        role_id INT REFERENCES roles(id) ON DELETE CASCADE,
+        permission_id INT REFERENCES permissions(id) ON DELETE CASCADE,
+        PRIMARY KEY (role_id, permission_id)
+      );
+      CREATE TABLE IF NOT EXISTS users (
+        id SERIAL PRIMARY KEY,
+        username VARCHAR(60) UNIQUE NOT NULL,
+        full_name VARCHAR(120) NOT NULL,
+        password_hash TEXT NOT NULL,
+        class_id INT REFERENCES classes(id) ON DELETE SET NULL,
+        bio TEXT DEFAULT '',
+        is_active BOOLEAN DEFAULT TRUE,
+        created_at TIMESTAMPTZ DEFAULT NOW(),
+        updated_at TIMESTAMPTZ DEFAULT NOW()
+      );
+      CREATE TABLE IF NOT EXISTS user_roles (
+        user_id INT REFERENCES users(id) ON DELETE CASCADE,
+        role_id INT REFERENCES roles(id) ON DELETE CASCADE,
+        PRIMARY KEY (user_id, role_id)
+      );
+      CREATE TABLE IF NOT EXISTS sessions (
+        id SERIAL PRIMARY KEY,
+        user_id INT REFERENCES users(id) ON DELETE CASCADE,
+        token_hash VARCHAR(128) UNIQUE NOT NULL,
+        csrf_secret VARCHAR(128) NOT NULL,
+        ip_address VARCHAR(80),
+        user_agent TEXT,
+        expires_at TIMESTAMPTZ NOT NULL,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      );
+      CREATE TABLE IF NOT EXISTS announcements (
+        id SERIAL PRIMARY KEY,
+        author_id INT REFERENCES users(id) ON DELETE SET NULL,
+        category VARCHAR(80) NOT NULL DEFAULT 'Duyuru',
+        title VARCHAR(200) NOT NULL,
+        summary TEXT NOT NULL,
+        published_at TIMESTAMPTZ DEFAULT NOW()
+      );
+      CREATE TABLE IF NOT EXISTS chat_channels (
+        id SERIAL PRIMARY KEY,
+        slug VARCHAR(100) UNIQUE NOT NULL,
+        name VARCHAR(120) NOT NULL,
+        channel_type VARCHAR(30) NOT NULL DEFAULT 'group',
+        class_id INT REFERENCES classes(id) ON DELETE SET NULL,
+        required_role_name VARCHAR(80),
+        description TEXT
+      );
+      CREATE TABLE IF NOT EXISTS chat_messages (
+        id SERIAL PRIMARY KEY,
+        channel_id INT REFERENCES chat_channels(id) ON DELETE CASCADE,
+        sender_id INT REFERENCES users(id) ON DELETE CASCADE,
+        content TEXT DEFAULT '',
+        photo_url TEXT,
+        pdf_name VARCHAR(200),
+        is_deleted BOOLEAN DEFAULT FALSE,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      );
+      CREATE TABLE IF NOT EXISTS audit_logs (
+        id SERIAL PRIMARY KEY,
+        actor_id INT REFERENCES users(id) ON DELETE SET NULL,
+        action VARCHAR(100) NOT NULL,
+        target_type VARCHAR(60) NOT NULL,
+        target_id VARCHAR(100),
+        metadata JSONB DEFAULT '{}'::jsonb,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      );
+    `);
+
+    const defaultRoles = [
+      ['Admin', 'highControl', 'Sistem yöneticisi'],
+      ['Developer', 'highControl', 'Geliştirici'],
+      ['Manager', 'highControl', 'Yönetici'],
+      ['Helper', 'highControl', 'Yardımcı'],
+      ['Meslek Ö.', 'teachers', 'Meslek dersi öğretmeni'],
+      ['Kültür Ö.', 'teachers', 'Kültür dersi öğretmeni'],
+      ['Psikolojik Rehber (PDR)', 'teachers', 'Rehberlik servisi'],
+      ['Müdür', 'teachers', 'Okul müdürü'],
+      ['Müdür Yardımcısı', 'teachers', 'Müdür yardımcısı'],
+      ['Akıllı Tahta', 'teachers', 'Derslik akıllı tahta hesabı'],
+      ['Öğrenci', 'students', 'Öğrenci'],
+      ['Elektrikli Araçlar', 'students', 'Elektrikli Araçlar alanı'],
+      ['Elektro Mekanik Araçlar', 'students', 'Elektro Mekanik Araçlar alanı'],
+      ['YKS Grup', 'students', 'YKS hazırlık grubu'],
+      ['Stajyer Öğrenci', 'students', 'Stajyer öğrenci'],
+      ['Eşit Ağırlık', 'students', 'Eşit ağırlık grubu'],
+      ['Sayısal', 'students', 'Sayısal grubu'],
+      ['Sınıf Başkanı', 'students', 'Sınıf başkanı'],
+      ['Ziyaretçi', 'students', 'Ziyaretçi']
+    ];
+
+    for (const [rName, rCat, rDesc] of defaultRoles) {
+      await pool.query(
+        `INSERT INTO roles (name, category, description)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (name) DO NOTHING`,
+        [rName, rCat, rDesc]
+      );
+    }
+
+    const defaultPerms = [
+      'users.manage',
+      'roles.assign',
+      'announcements.create',
+      'announcements.delete',
+      'chat.use',
+      'chat.moderate',
+      'audit.read'
+    ];
+    for (const pCode of defaultPerms) {
+      await pool.query(
+        `INSERT INTO permissions (code) VALUES ($1) ON CONFLICT (code) DO NOTHING`,
+        [pCode]
+      );
+    }
+
+    await pool.query(`
+      INSERT INTO role_permissions (role_id, permission_id)
+      SELECT r.id, p.id
+      FROM roles r
+      CROSS JOIN permissions p
+      WHERE r.name IN ('Admin', 'Developer')
+      ON CONFLICT DO NOTHING;
+
+      INSERT INTO role_permissions (role_id, permission_id)
+      SELECT r.id, p.id
+      FROM roles r
+      JOIN permissions p ON p.code IN ('chat.use', 'chat.moderate', 'announcements.create')
+      WHERE r.name IN ('Meslek Ö.', 'Kültür Ö.', 'Psikolojik Rehber (PDR)', 'Müdür', 'Müdür Yardımcısı', 'Manager', 'Helper')
+      ON CONFLICT DO NOTHING;
+
+      INSERT INTO role_permissions (role_id, permission_id)
+      SELECT r.id, p.id
+      FROM roles r
+      JOIN permissions p ON p.code = 'chat.use'
+      WHERE r.name IN ('Öğrenci', 'Elektrikli Araçlar', 'Elektro Mekanik Araçlar', 'YKS Grup', 'Stajyer Öğrenci', 'Eşit Ağırlık', 'Sayısal', 'Sınıf Başkanı')
+      ON CONFLICT DO NOTHING;
+    `);
+
     await pool.query(
       `INSERT INTO chat_channels (slug, name, channel_type, class_id, required_role_name, description)
        VALUES
@@ -266,8 +438,12 @@ async function ensureDefaultGroupChannels() {
            description = EXCLUDED.description`
     );
   } catch (err) {
-    console.warn('Grup kanalları kontrolü atlandı:', err.message);
+    console.warn('Veritabanı şema kontrolü uyarısı:', err.message);
   }
+}
+
+async function ensureDefaultGroupChannels() {
+  await ensureSchemaAndSeed();
 }
 
 async function getUserWithAccess(userId) {
@@ -1412,6 +1588,6 @@ app.use((err, _req, res, _next) => {
 setInterval(pruneExpiredAttachments, 15 * 60 * 1000).unref();
 
 server.listen(PORT, () => {
-  ensureDefaultGroupChannels();
+  ensureSchemaAndSeed();
   console.log(`SATSO MTAL Portalı ${PORT} portunda çalışıyor.`);
 });
